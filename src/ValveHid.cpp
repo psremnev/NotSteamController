@@ -117,11 +117,13 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
     if (g_inputReadHandle) {
         unsigned char buf[64] = {0};
         int n = 0;
-        // Вычитываем все свежие пакеты из очереди без ожидания (0 мс)
         while ((n = SDL_hid_read(g_inputReadHandle, buf, sizeof(buf))) > 0) {
             if (n >= 6) {
+                // По реальному дампу Steam Controller 2026 (PID 0x1304):
+                // buf[4] (5-е число): бит 0x10 = касание правого стика
+                // buf[5] (6-е число): бит 0x01 = касание левого стика
                 g_lastRightCap = (buf[4] & 0x10) != 0;
-                g_lastLeftCap  = (buf[5] & 0x10) != 0;
+                g_lastLeftCap  = (buf[5] & 0x01) != 0;
             }
         }
         if (n < 0) {
