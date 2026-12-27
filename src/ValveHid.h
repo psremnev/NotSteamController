@@ -18,6 +18,8 @@ namespace ValveHid {
     int EnableFullMode();
     int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, uint8_t b2, bool withZeroPrefix = true);
     std::vector<uint8_t> ReadRawPacketSample(const std::string& path);
+    // pad: 0 = правый трекпад, 1 = левый трекпад
+    void TriggerHaptic(uint8_t pad, uint16_t amplitude = 300, uint16_t period = 1000, uint16_t count = 1);
     void SwitchToBluetooth();
     void PowerOffController();
 }
