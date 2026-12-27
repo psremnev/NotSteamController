@@ -39,6 +39,7 @@ void DrawTrackpadsBox(const LiveTelemetry& tel, const ProfileSettings& prof, boo
     drawPad(leftC, tel.leftPadTouch, tel.leftPadX, tel.leftPadY, isGame ? prof.leftPadDeadzone : 0.0f, "L-PAD");
     drawPad(rightC, tel.rightPadTouch, tel.rightPadX, tel.rightPadY, 0.0f, "R-PAD");
 
+    ImGui::Dummy(ImVec2(0, radius * 2.0f + 34.0f));
     ImGui::EndChild();
     ImGui::PopStyleVar();
 }
