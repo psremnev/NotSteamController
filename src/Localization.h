@@ -26,11 +26,9 @@ struct LangStrings {
     const char* tabTriggers;
     const char* tabGyro;
     const char* tabHotkeys;
-    const char* tabHotkeys;
     const char* tabDiagnostics;
     const char* statusActiveBadge;
     const char* statusInactiveBadge;
-    const char* btnResetDefaults;
     const char* btnResetDefaults;
 
     // Общие
