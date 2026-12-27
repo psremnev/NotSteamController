@@ -332,40 +332,33 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
             ImGui::SetNextWindowPos(ImVec2(0, 0));
             ImGui::SetNextWindowSize(io.DisplaySize);
-            ImGui::Begin("MainPanel", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
+            ImGui::Begin("MainPanel", nullptr,
+                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar);
 
-            // 1. ВЕРХНЯЯ ШАПКА СТАТУСА И ЯЗЫКА (БЕЗ СКРОЛЛА, С БЕЙДЖЕМ АКТИВНОСТИ)
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+            // 1. ВЕРХНЯЯ ШАПКА: ТОЛЬКО КОНТРОЛЛЕР + БЕЙДЖ И ВЫБОР ЯЗЫКА
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 12));
             ImGui::BeginChild("TopStatusBar", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             {
-                ImGui::BeginGroup();
+                ImGui::AlignTextToFramePadding();
                 ImGui::Text("%s %s", tr.controllerLabel, activeGamepad ? SDL_GetGamepadName(activeGamepad) : tr.controllerDisconnected);
                 ImGui::SameLine();
 
-                // Бейдж АКТИВЕН / НЕ АКТИВЕН
-                ImGui::PushStyleColor(ImGuiCol_Button, activeGamepad ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, activeGamepad ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonActive, activeGamepad ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
-                ImGui::SmallButton(activeGamepad ? tr.statusActiveBadge : tr.statusInactiveBadge);
+                bool gpOk = (activeGamepad != nullptr);
+                ImGui::PushStyleColor(ImGuiCol_Button, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+                ImGui::Button(gpOk ? tr.statusActiveBadge : tr.statusInactiveBadge);
                 ImGui::PopStyleColor(3);
 
-                const char* drvText = tr.driverWaiting;
-                switch (processor.GetDriverStatus()) {
-                    case DriverStatus::ErrorAlloc: drvText = tr.driverErrorAlloc; break;
-                    case DriverStatus::NotFound:   drvText = tr.driverNotFound; break;
-                    case DriverStatus::ErrorXbox:  drvText = tr.driverErrorXbox; break;
-                    case DriverStatus::Ready:      drvText = tr.driverReady; break;
-                    default: break;
-                }
-                ImGui::TextColored(processor.IsViGEmConnected() ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(1.0f, 0.40f, 0.40f, 1.0f),
-                    "[*] %s %s", tr.driverLabel, drvText);
-                ImGui::EndGroup();
-
-                float langBoxW = 200.0f;
-                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langBoxW);
-                ImGui::BeginGroup();
+                // Выбор языка справа в одну линию
+                float langComboW = 160.0f;
+                float langLabelW = ImGui::CalcTextSize(tr.languageLabel).x + 10.0f;
+                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langComboW - langLabelW);
+                ImGui::AlignTextToFramePadding();
                 ImGui::TextDisabled("%s", tr.languageLabel);
-                ImGui::SetNextItemWidth(langBoxW);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(langComboW);
                 const char* langNames[2] = { "Русский", "English" };
                 int langIdx = static_cast<int>(processor.config.language);
                 if (ImGui::Combo("##LangCombo", &langIdx, langNames, 2)) {
@@ -373,20 +366,20 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     g_currentLang = processor.config.language;
                     needSave = true;
                 }
-                ImGui::EndGroup();
             }
             ImGui::EndChild();
             ImGui::PopStyleVar();
 
             ImGui::Spacing();
 
-            // 2. КАРТОЧКА ВЫБОРА ПРОФИЛЯ (АВТОВЫСОТА БЕЗ СКРОЛЛА)
+            // 2. КАРТОЧКА ВЫБОРА ПРОФИЛЯ
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
             ImGui::BeginChild("ProfileSelectorBox", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             {
                 ImGui::TextDisabled("%s", tr.profileHeader);
-                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - 180.0f);
-                ImGui::TextColored(ImVec4(0.35f, 0.75f, 1.0f, 0.90f), "OK] %s", tr.autoSaveNote);
+                float noteW = ImGui::CalcTextSize(tr.autoSaveNote).x;
+                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - noteW);
+                ImGui::TextColored(ImVec4(0.25f, 0.90f, 0.45f, 1.0f), "%s", tr.autoSaveNote);
                 ImGui::Spacing();
 
                 float cardWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
