@@ -1,5 +1,5 @@
 #include "InputProcessor.h"
-#include <SDL3/SDL_hidapi.h>
+#include "ValveHid.h"
 #include <cmath>
 #include <algorithm>
 
@@ -50,54 +50,16 @@ bool InputProcessor::InitViGEm() {
     return true;
 }
 
-// Отключаем Lizard Mode и включаем гироскоп + ёмкостные датчики на прошивке Valve
-void InputProcessor::EnableValveFullMode() {
-    SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
-    for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
-        SDL_hid_device* handle = SDL_hid_open_path(cur->path);
-        if (handle) {
-            // 1. Отключаем аппаратную эмуляцию мыши (0x81) и клавиатуры (0x85)
-            unsigned char clearMouse[65] = { 0x00, 0x81, 0x00 };
-            unsigned char clearKbd[65]   = { 0x00, 0x85, 0x00 };
-            SDL_hid_send_feature_report(handle, clearMouse, sizeof(clearMouse));
-            SDL_hid_send_feature_report(handle, clearKbd, sizeof(clearKbd));
-
-            // 2. Включаем IMU (гироскоп + акселерометр) и ёмкостные датчики стиков (0x87)
-            unsigned char cfg[65] = { 0x00, 0x87, 0x03, 0x30, 0x18, 0x00 };
-            SDL_hid_send_feature_report(handle, cfg, sizeof(cfg));
-            SDL_hid_close(handle);
-        }
-    }
-    if (devs) SDL_hid_free_enumeration(devs);
-}
+void InputProcessor::EnableValveFullMode() { ValveHid::EnableFullMode(); }
 
 void InputProcessor::SwitchControllerToBluetooth() {
     if (config.soundFeedback) { Beep(800, 70); Beep(1100, 90); }
-    SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
-    for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
-        SDL_hid_device* handle = SDL_hid_open_path(cur->path);
-        if (handle) {
-            // Команда перехода в режим Bluetooth / смены беспроводного режима (0xB4)
-            unsigned char btCmd[65] = { 0x00, 0xB4, 0x00 };
-            SDL_hid_send_feature_report(handle, btCmd, sizeof(btCmd));
-            SDL_hid_close(handle);
-        }
-    }
-    if (devs) SDL_hid_free_enumeration(devs);
+    ValveHid::SwitchToBluetooth();
 }
 
 void InputProcessor::PowerOffController() {
     if (config.soundFeedback) { Beep(750, 70); Beep(450, 110); }
-    SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
-    for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
-        SDL_hid_device* handle = SDL_hid_open_path(cur->path);
-        if (handle) {
-            unsigned char buf[65] = { 0x00, 0x9F, 0x04, 'o', 'f', 'f', '!' };
-            SDL_hid_send_feature_report(handle, buf, sizeof(buf));
-            SDL_hid_close(handle);
-        }
-    }
-    if (devs) SDL_hid_free_enumeration(devs);
+    ValveHid::PowerOffController();
 }
 
 void InputProcessor::ResetIdleTimer() { lastActivityTime_ = std::chrono::steady_clock::now(); }
@@ -107,6 +69,11 @@ void InputProcessor::SetMode(AppMode mode) {
     config.currentMode = mode;
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
+
+    if (config.enableTrackpadHaptics) {
+        ValveHid::TriggerHaptic(0, 500, 1200, 2);
+        ValveHid::TriggerHaptic(1, 500, 1200, 2);
+    }
 
     if (config.currentMode == AppMode::Desktop) {
         if (vigemConnected_) {
@@ -122,6 +89,7 @@ void InputProcessor::SetMode(AppMode mode) {
 void InputProcessor::ToggleMode() {
     SetMode(config.currentMode == AppMode::Desktop ? AppMode::Game : AppMode::Desktop);
 }
+
 void InputProcessor::SendKeyCombo(WORD mod1, WORD mod2, WORD mainKey) {
     INPUT inputs[6] = {};
     int count = 0;
@@ -153,14 +121,11 @@ void InputProcessor::ExecuteChordAction(ChordAction action) {
             SendKeyCombo(VK_LWIN, 0, VK_SNAPSHOT);
             if (config.soundFeedback) Beep(1100, 60);
             break;
-        case ChordAction::VolumeUp: SendKeyCombo(0, 0, VK_VOLUME_UP); break;
-        case ChordAction::VolumeDown: SendKeyCombo(0, 0, VK_VOLUME_DOWN); break;
         case ChordAction::AltTab: SendKeyCombo(VK_MENU, 0, VK_TAB); break;
         case ChordAction::TaskManager: SendKeyCombo(VK_CONTROL, VK_SHIFT, VK_ESCAPE); break;
         case ChordAction::SwitchToBluetooth: SwitchControllerToBluetooth(); break;
     }
 }
-
 bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
     bool guide = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_GUIDE);
     auto now = std::chrono::steady_clock::now();
@@ -204,21 +169,21 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
         }
         prevChordAction_ = anyDiscrete;
 
-        // Временная мышь по правому трекпаду при зажатой кнопке Steam
-        bool rightDown = false;
-        float rx = 0.0f, ry = 0.0f, rp = 0.0f;
-        if (SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &rightDown, &rx, &ry, &rp) && rightDown) {
+        if (telemetry.rightPadTouch) {
             chordUsedThisHold_ = true;
             if (prevRightTouch_) {
-                SendMouseMove((rx - prevRightX_) * config.desktop.rightPadSens, (ry - prevRightY_) * config.desktop.rightPadSens);
+                SendMouseMove((telemetry.rightPadX - prevRightX_) * config.desktop.rightPadSens,
+                              (telemetry.rightPadY - prevRightY_) * config.desktop.rightPadSens);
             }
-            prevRightX_ = rx; prevRightY_ = ry; prevRightTouch_ = true;
+            prevRightX_ = telemetry.rightPadX;
+            prevRightY_ = telemetry.rightPadY;
+            prevRightTouch_ = true;
         } else {
             prevRightTouch_ = false;
         }
 
-        bool rtClick = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000;
-        bool ltClick = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000;
+        bool rtClick = telemetry.rightTrigger > 0.5f;
+        bool ltClick = telemetry.leftTrigger > 0.5f;
         if (rtClick || ltClick) chordUsedThisHold_ = true;
         SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rtClick, prevRightPadClick_);
         SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, ltClick, prevLeftPadClick_);
@@ -239,6 +204,7 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
     prevGuidePressed_ = guide;
     return false;
 }
+
 bool InputProcessor::CheckGyroTrigger(SDL_Gamepad* gamepad, bool rightPadDown) const {
     const auto& prof = config.ActiveProfile();
     switch (prof.gyroActivation) {
@@ -248,16 +214,13 @@ bool InputProcessor::CheckGyroTrigger(SDL_Gamepad* gamepad, bool rightPadDown) c
             return rightPadDown;
         case GyroActivationMode::LeftBumperHold:
             return SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-        case GyroActivationMode::LeftTriggerHold: {
-            float lt = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f;
-            return lt > prof.leftTriggerThreshold;
-        }
+        case GyroActivationMode::LeftTriggerHold:
+            return telemetry.leftTrigger > prof.leftTriggerThreshold;
         case GyroActivationMode::RightStickTouch:
             return telemetry.rightStickTouch;
     }
     return false;
 }
-
 void InputProcessor::SendMouseMove(float dx, float dy) {
     mouseAccumX_ += dx;
     mouseAccumY_ += dy;
@@ -301,7 +264,6 @@ void InputProcessor::SendMouseButton(DWORD downFlag, DWORD upFlag, bool isPresse
 void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     currentGamepad_ = gamepad;
 
-    // 1. Сбор телеметрии осей и триггеров
     telemetry.leftStickX  = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f;
     telemetry.leftStickY  = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
     telemetry.rightStickX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.0f;
@@ -309,12 +271,10 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     telemetry.leftTrigger  = std::max(0.0f, SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f);
     telemetry.rightTrigger = std::max(0.0f, SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / 32767.0f);
 
-    // 2. Сбор телеметрии трекпадов
     float lp = 0.0f, rp = 0.0f;
     SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &telemetry.leftPadTouch, &telemetry.leftPadX, &telemetry.leftPadY, &lp);
     SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &telemetry.rightPadTouch, &telemetry.rightPadX, &telemetry.rightPadY, &rp);
 
-    // 3. Сбор телеметрии гироскопа
     float gyro[3] = {0.0f, 0.0f, 0.0f};
     if (SDL_GetGamepadSensorData(gamepad, SDL_SENSOR_GYRO, gyro, 3)) {
         telemetry.gyroPitch = gyro[0];
@@ -322,9 +282,10 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         telemetry.gyroRoll  = gyro[2];
     }
 
-    // 4. Проверка ёмкостных датчиков стиков (индексы 16+, исключая касания трекпадов и лепестки)
     telemetry.leftStickTouch = false;
     telemetry.rightStickTouch = false;
+    telemetry.activeRawExtraButtons.clear();
+
     bool anyUserActivity = telemetry.leftPadTouch || telemetry.rightPadTouch ||
                            telemetry.leftTrigger > 0.1f || telemetry.rightTrigger > 0.1f ||
                            std::hypot(telemetry.leftStickX, telemetry.leftStickY) > 0.15f ||
@@ -342,14 +303,17 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         for (int i = 0; i < totalButtons; ++i) {
             if (SDL_GetJoystickButton(joy, i)) {
                 anyUserActivity = true;
+                if (i >= 15) telemetry.activeRawExtraButtons.push_back(i);
                 if (i >= 16 && !telemetry.leftPadTouch && !telemetry.rightPadTouch && !anyPaddle) {
-                    // Первый встреченный свободный датчик считаем касанием правого стика (или левого, если их два)
                     if (!telemetry.rightStickTouch) telemetry.rightStickTouch = true;
                     else telemetry.leftStickTouch = true;
                 }
             }
         }
     }
+
+    // Обновляем статус гироскопа в каждом кадре (чтобы визуализатор всегда отражал смену режима)
+    telemetry.gyroActive = CheckGyroTrigger(gamepad, telemetry.rightPadTouch);
 
     if (anyUserActivity) {
         ResetIdleTimer();
@@ -367,7 +331,6 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         return;
     }
 
-    // Переключение режимов по правой кнопке меню (MISC1) или Start + Back
     bool qam = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC1);
     bool combo = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_START) &&
                  SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_BACK);
@@ -388,11 +351,20 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
 void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     const auto& prof = config.desktop;
 
-    // Левый трекпад -> Колесо прокрутки
+    // Левый трекпад -> Колесо прокрутки + тактильные щелчки
     if (telemetry.leftPadTouch) {
         if (prevLeftTouch_) {
-            float dy = (prevLeftY_ - telemetry.leftPadY) * prof.leftPadSens;
-            SendMouseWheel(dy);
+            float deltaY = prevLeftY_ - telemetry.leftPadY;
+            if (std::abs(deltaY) > 0.0015f) {
+                SendMouseWheel(deltaY * prof.leftPadSens);
+                hapticAccumLeft_ += std::abs(deltaY);
+                if (config.enableTrackpadHaptics && hapticAccumLeft_ >= 0.045f) {
+                    hapticAccumLeft_ = 0.0f;
+                    ValveHid::TriggerHaptic(1, 260, 900, 1);
+                }
+            }
+        } else {
+            hapticAccumLeft_ = 0.0f;
         }
         prevLeftX_ = telemetry.leftPadX;
         prevLeftY_ = telemetry.leftPadY;
@@ -401,15 +373,32 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
         prevLeftTouch_ = false;
     }
 
-    // Правый трекпад -> Указатель мыши
+    // Правый трекпад -> Указатель мыши со сглаживанием от дрожания + тактильный отклик
     if (telemetry.rightPadTouch) {
         if (prevRightTouch_) {
-            float dx = (telemetry.rightPadX - prevRightX_) * prof.rightPadSens;
-            float dy = (telemetry.rightPadY - prevRightY_) * prof.rightPadSens;
-            SendMouseMove(dx, dy);
+            smoothRightX_ = smoothRightX_ * 0.45f + telemetry.rightPadX * 0.55f;
+            smoothRightY_ = smoothRightY_ * 0.45f + telemetry.rightPadY * 0.55f;
+
+            float rawDx = smoothRightX_ - prevRightX_;
+            float rawDy = smoothRightY_ - prevRightY_;
+            float dist = std::hypot(rawDx, rawDy);
+
+            // Порог микрошума (убирает дрожание курсора, когда палец лежит неподвижно)
+            if (dist > 0.0012f) {
+                SendMouseMove(rawDx * prof.rightPadSens, rawDy * prof.rightPadSens);
+                hapticAccumRight_ += dist;
+                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.035f) {
+                    hapticAccumRight_ = 0.0f;
+                    ValveHid::TriggerHaptic(0, 220, 800, 1);
+                }
+            }
+            prevRightX_ = smoothRightX_;
+            prevRightY_ = smoothRightY_;
+        } else {
+            smoothRightX_ = prevRightX_ = telemetry.rightPadX;
+            smoothRightY_ = prevRightY_ = telemetry.rightPadY;
+            hapticAccumRight_ = 0.0f;
         }
-        prevRightX_ = telemetry.rightPadX;
-        prevRightY_ = telemetry.rightPadY;
         prevRightTouch_ = true;
     } else {
         prevRightTouch_ = false;
@@ -425,8 +414,6 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rClick, prevRightPadClick_);
     SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, lClick, prevLeftPadClick_);
 
-    // Гироскоп -> Мышь
-    telemetry.gyroActive = CheckGyroTrigger(gamepad, telemetry.rightPadTouch);
     if (telemetry.gyroActive) {
         float dx = -telemetry.gyroYaw * prof.gyroSens;
         float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
@@ -453,7 +440,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     const auto& prof = config.game;
 
     XUSB_REPORT report{};
-
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)) report.wButtons |= XUSB_GAMEPAD_A;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST))  report.wButtons |= XUSB_GAMEPAD_B;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST))  report.wButtons |= XUSB_GAMEPAD_X;
@@ -465,17 +451,15 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_STICK))  report.wButtons |= XUSB_GAMEPAD_LEFT_THUMB;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_STICK)) report.wButtons |= XUSB_GAMEPAD_RIGHT_THUMB;
 
-   if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP))    report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
+    if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP))    report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN))  report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))  report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
-    // Левый трекпад -> D-Pad
     if (telemetry.leftPadTouch) {
         float nx = (telemetry.leftPadX - 0.5f) * 2.0f;
         float ny = (telemetry.leftPadY - 0.5f) * 2.0f;
         float dz = prof.leftPadDeadzone;
-
         if (ny < -dz) report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
         if (ny >  dz) report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
         if (nx < -dz) report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
@@ -501,7 +485,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     float ryOut = -telemetry.rightStickY * 32767.0f;
     ApplyRadialDeadzone(rxOut, ryOut, prof.rightStickDeadzone, prof.stickSensitivity);
 
-    // Правый трекпад -> Правый стик
     if (telemetry.rightPadTouch) {
         if (prevRightTouch_ && dt > 0.0001f) {
             float vx = (telemetry.rightPadX - prevRightX_) / dt;
@@ -516,8 +499,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         prevRightTouch_ = false;
     }
 
-    // Гироскоп -> Правый стик
-    telemetry.gyroActive = CheckGyroTrigger(gamepad, telemetry.rightPadTouch);
     if (telemetry.gyroActive) {
         float gx = -telemetry.gyroYaw * prof.gyroSens;
         float gy =  telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
