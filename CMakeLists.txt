@@ -6,6 +6,9 @@ project(NotSteamController VERSION 1.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Единый рантайм (/MD) для основного приложения, SDL3 и ViGEmClient
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+
 # Автогенерация AppInfo.h для C++ и app_info.iss для установщика
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/src/AppInfo.h.in"
@@ -78,6 +81,5 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 if(MSVC)
-    target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3)
-    set_property(TARGET ${PROJECT_NAME} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3 /wd4828)
 endif()
