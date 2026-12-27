@@ -13,6 +13,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate App Icon (.ico & .rc)
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap(64, 64)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+          $g.Clear([System.Drawing.Color]::FromArgb(255, 24, 36, 58))
+          $padBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 56, 189, 248))
+          $g.FillEllipse($padBrush, 8, 18, 20, 20)
+          $g.FillEllipse($padBrush, 36, 18, 20, 20)
+          $centerBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
+          $g.FillEllipse($centerBrush, 28, 34, 8, 8)
+          $g.Dispose()
+          $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+          $fs = New-Object System.IO.FileStream("src\app.ico", [System.IO.FileMode]::Create)
+          $icon.Save($fs)
+          $fs.Close()
+          Set-Content -Path "src\app.rc" -Value '1 ICON "app.ico"'
+
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
@@ -35,5 +54,5 @@ jobs:
         with:
           name: NotSteamController-Windows
           path: |
-            build/Release/NotSteamController.exe
-            dist/NotSteamController_Setup.exe
+            build/Release/*.exe
+            dist/*.exe
