@@ -188,7 +188,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::Text("%s", tr.gyroStatusLabel);
         ImGui::SameLine();
         ImGui::TextColored(processor.telemetry.gyroActive ? ImVec4(0.25f, 0.95f, 0.45f, 1.0f) : ImVec4(0.55f, 0.60f, 0.68f, 1.0f),
-            "● %s", processor.telemetry.gyroActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
+            "[*] %s", processor.telemetry.gyroActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
 
         if (ImGui::Checkbox(tr.gyroInvertY, &prof.invertGyroY)) needSave = true;
 
