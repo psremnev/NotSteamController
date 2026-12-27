@@ -39,30 +39,32 @@ inline HICON CreateControllerAppIcon(int size = 64) {
             float r = std::hypot(nx, ny);
 
             if (r <= 0.94f) {
-                // Фирменный градиент Steam (от #171D25 сверху до #1A9FFF снизу)
                 float t = std::clamp((ny + 0.94f) / 1.88f, 0.0f, 1.0f);
                 BYTE red   = static_cast<BYTE>(18 + t * 12);
                 BYTE green = static_cast<BYTE>(32 + t * 118);
                 BYTE blue  = static_cast<BYTE>(58 + t * 185);
                 DWORD col = (0xFFu << 24) | (red << 16) | (green << 8) | blue;
 
-                // Элементы логотипа Steam (кривошипно-шатунный механизм)
-                float c1x = 0.24f, c1y = -0.22f; // Верхнее большое кольцо
-                float c2x = -0.10f, c2y = 0.30f; // Нижнее малое кольцо
-                float c3x = -0.78f, c3y = 0.02f; // Левый рычаг
+                // Элементы кривошипа Steam
+                float c1x = 0.24f, c1y = -0.22f;
+                float c2x = -0.10f, c2y = 0.30f;
+                float c3x = -0.78f, c3y = 0.02f;
 
                 float d1 = std::hypot(nx - c1x, ny - c1y);
                 float d2 = std::hypot(nx - c2x, ny - c2y);
                 float arm1 = distSeg(nx, ny, c1x, c1y, c2x, c2y);
                 float arm2 = distSeg(nx, ny, c2x, c2y, c3x, c3y);
 
-                bool isWhite = false;
-                if (d1 <= 0.33f && d1 >= 0.17f) isWhite = true;
-                if (d1 <= 0.10f) isWhite = true;
-                if (d2 <= 0.22f && d2 >= 0.11f) isWhite = true;
-                if (arm1 <= 0.085f || arm2 <= 0.075f) isWhite = true;
-
+                bool isWhite = (d1 <= 0.33f && d1 >= 0.17f) || (d1 <= 0.10f) ||
+                               (d2 <= 0.22f && d2 >= 0.11f) || (arm1 <= 0.085f) || (arm2 <= 0.075f);
                 if (isWhite) col = 0xFFFFFFFF;
+
+                // Красное кольцо и диагональная перечёркивающая линия (NotSteam)
+                float slash = distSeg(nx, ny, -0.62f, -0.62f, 0.62f, 0.62f);
+                if (slash <= 0.095f || (r >= 0.80f && r <= 0.94f)) {
+                    col = 0xFFEF4444; // Яркий красный акцент
+                }
+
                 pixels[y * size + x] = col;
             } else {
                 pixels[y * size + x] = 0x00000000;
