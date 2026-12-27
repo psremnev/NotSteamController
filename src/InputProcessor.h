@@ -21,6 +21,7 @@ struct LiveTelemetry {
     float leftTrigger = 0.0f, rightTrigger = 0.0f;
     float gyroPitch = 0.0f, gyroYaw = 0.0f, gyroRoll = 0.0f;
     bool gyroActive = false;
+    std::vector<int> activeRawExtraButtons;
 };
 
 class InputProcessor {
@@ -59,8 +60,12 @@ private:
 
     bool prevLeftTouch_ = false;
     float prevLeftX_ = 0.0f, prevLeftY_ = 0.0f;
+    float hapticAccumLeft_ = 0.0f;
+
     bool prevRightTouch_ = false;
     float prevRightX_ = 0.0f, prevRightY_ = 0.0f;
+    float smoothRightX_ = 0.0f, smoothRightY_ = 0.0f;
+    float hapticAccumRight_ = 0.0f;
 
     float mouseAccumX_ = 0.0f, mouseAccumY_ = 0.0f, scrollAccumY_ = 0.0f;
     bool prevLeftPadClick_ = false, prevRightPadClick_ = false, prevToggleCombo_ = false;
