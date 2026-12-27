@@ -113,10 +113,30 @@ void PowerOffController() {
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
         SDL_hid_device* handle = SDL_hid_open_path(cur->path);
         if (handle) {
-            unsigned char buf65[65] = { 0x00, 0x9F, 0x04, 'o', 'f', 'f', '!' };
-            unsigned char buf64[64] = { 0x9F, 0x04, 'o', 'f', 'f', '!' };
+            // 1. Стандартный 65-байтный Feature Report (USB / Dongle)
+            unsigned char buf65[65] = { 0 };
+            buf65[0] = 0x00;
+            buf65[1] = 0x9F; // ID_TURN_OFF_CONTROLLER
+            buf65[2] = 0x04;
+            buf65[3] = 'o';
+            buf65[4] = 'f';
+            buf65[5] = 'f';
+            buf65[6] = '!';
             SDL_hid_send_feature_report(handle, buf65, sizeof(buf65));
+
+            // 2. 64-байтный пакет без нулевого префикса (Bluetooth / Puck)
+            unsigned char buf64[64] = { 0 };
+            buf64[0] = 0x9F;
+            buf64[1] = 0x04;
+            buf64[2] = 'o';
+            buf64[3] = 'f';
+            buf64[4] = 'f';
+            buf64[5] = '!';
             SDL_hid_send_feature_report(handle, buf64, sizeof(buf64));
+
+            // 3. Также пробуем отправить как обычный Output Report (для BLE HID)
+            SDL_hid_write(handle, buf65, sizeof(buf65));
+
             SDL_hid_close(handle);
         }
     }
