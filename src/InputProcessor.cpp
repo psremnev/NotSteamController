@@ -286,15 +286,10 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &telemetry.leftPadTouch, &telemetry.leftPadX, &telemetry.leftPadY, &lp);
     SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &telemetry.rightPadTouch, &telemetry.rightPadX, &telemetry.rightPadY, &rp);
 
-    // Ёмкостные датчики стиков в SDL3 (тачпады 2 и 3)
+    // Ёмкостные датчики стиков напрямую из сырого потока Valve (байты 4 и 5, маска 0x10)
     telemetry.leftStickTouch = false;
     telemetry.rightStickTouch = false;
-    int numPads = SDL_GetNumGamepadTouchpads(gamepad);
-    if (numPads >= 4) {
-        float dummy = 0.0f;
-        SDL_GetGamepadTouchpadFinger(gamepad, 2, 0, &telemetry.leftStickTouch, &dummy, &dummy, &dummy);
-        SDL_GetGamepadTouchpadFinger(gamepad, 3, 0, &telemetry.rightStickTouch, &dummy, &dummy, &dummy);
-    }
+    ValveHid::PollStickCapacitiveTouch(telemetry.leftStickTouch, telemetry.rightStickTouch);
 
     float gyro[3] = {0.0f, 0.0f, 0.0f};
     if (SDL_GetGamepadSensorData(gamepad, SDL_SENSOR_GYRO, gyro, 3)) {
