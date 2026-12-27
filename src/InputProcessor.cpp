@@ -53,12 +53,20 @@ bool InputProcessor::InitViGEm() {
 void InputProcessor::EnableValveFullMode() { ValveHid::EnableFullMode(); }
 
 void InputProcessor::SwitchControllerToBluetooth() {
-    if (config.soundFeedback) { Beep(800, 70); Beep(1100, 90); }
+    if (config.soundFeedback) {
+        ValveHid::PlayControllerTone(784, 70);  // G5
+        Sleep(75);
+        ValveHid::PlayControllerTone(1046, 90); // C6
+    }
     ValveHid::SwitchToBluetooth();
 }
 
 void InputProcessor::PowerOffController() {
-    if (config.soundFeedback) { Beep(750, 70); Beep(450, 110); }
+    if (config.soundFeedback) {
+        ValveHid::PlayControllerTone(784, 70);  // G5
+        Sleep(75);
+        ValveHid::PlayControllerTone(523, 120); // C5 (нисходящий сигнал выключения)
+    }
     ValveHid::PowerOffController();
 }
 
@@ -70,19 +78,26 @@ void InputProcessor::SetMode(AppMode mode) {
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
-    if (config.enableTrackpadHaptics) {
+    if (config.soundFeedback) {
+        if (config.currentMode == AppMode::Desktop) {
+            // Мягкий двойной сигнал вниз (Рабочий стол)
+            ValveHid::PlayControllerTone(660, 60);
+            Sleep(65);
+            ValveHid::PlayControllerTone(523, 80);
+        } else {
+            // Бодрый двойной сигнал вверх (Игровой режим)
+            ValveHid::PlayControllerTone(523, 60);
+            Sleep(65);
+            ValveHid::PlayControllerTone(784, 85);
+        }
+    } else if (config.enableTrackpadHaptics) {
         ValveHid::TriggerHaptic(0, 500, 1200, 2);
         ValveHid::TriggerHaptic(1, 500, 1200, 2);
     }
 
-    if (config.currentMode == AppMode::Desktop) {
-        if (vigemConnected_) {
-            XUSB_REPORT emptyReport{};
-            vigem_target_x360_update(vigemClient_, x360Target_, emptyReport);
-        }
-        if (config.soundFeedback) Beep(600, 80);
-    } else {
-        if (config.soundFeedback) Beep(950, 80);
+    if (config.currentMode == AppMode::Desktop && vigemConnected_) {
+        XUSB_REPORT emptyReport{};
+        vigem_target_x360_update(vigemClient_, x360Target_, emptyReport);
     }
 }
 
@@ -192,13 +207,9 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
         return true;
     }
 
-    if (!guide && prevGuidePressed_ && !chordUsedThisHold_ && config.currentMode == AppMode::Game && vigemConnected_) {
-        XUSB_REPORT rep{};
-        rep.wButtons = XUSB_GAMEPAD_GUIDE;
-        vigem_target_x360_update(vigemClient_, x360Target_, rep);
-        Sleep(25);
-        rep.wButtons = 0;
-        vigem_target_x360_update(vigemClient_, x360Target_, rep);
+   // Короткое одиночное нажатие кнопки Steam (без аккордов) -> открыть/свернуть окно настроек поверх игры
+    if (!guide && prevGuidePressed_ && !chordUsedThisHold_) {
+        toggleOverlayRequested = true;
     }
 
     prevGuidePressed_ = guide;
@@ -303,7 +314,12 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         for (int i = 0; i < totalButtons; ++i) {
             if (SDL_GetJoystickButton(joy, i)) {
                 anyUserActivity = true;
-                if (i >= 15) telemetry.activeRawExtraButtons.push_back(i);
+                for (int i = 0; i < totalButtons; ++i) {
+                    if (SDL_GetJoystickButton(joy, i)) {
+                        anyUserActivity = true;
+                        telemetry.activeRawExtraButtons.push_back(i);
+                    }
+                }
                 if (i >= 16 && !telemetry.leftPadTouch && !telemetry.rightPadTouch && !anyPaddle) {
                     if (!telemetry.rightStickTouch) telemetry.rightStickTouch = true;
                     else telemetry.leftStickTouch = true;
