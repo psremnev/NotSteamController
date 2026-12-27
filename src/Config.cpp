@@ -25,6 +25,7 @@ void AppConfig::Save(const std::string& path) const {
     out << "soundFeedback=" << (soundFeedback ? 1 : 0) << "\n";
     out << "enableRumble=" << (enableRumble ? 1 : 0) << "\n";
     out << "rumbleStrength=" << rumbleStrength << "\n";
+    out << "enableTrackpadHaptics=" << (enableTrackpadHaptics ? 1 : 0) << "\n";
     out << "enableSteamChords=" << (enableSteamChords ? 1 : 0) << "\n";
     out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
 
@@ -80,6 +81,7 @@ void AppConfig::Load(const std::string& path) {
             else if (key == "soundFeedback") soundFeedback = (std::stoi(val) != 0);
             else if (key == "enableRumble") enableRumble = (std::stoi(val) != 0);
             else if (key == "rumbleStrength") rumbleStrength = std::stof(val);
+            else if (key == "enableTrackpadHaptics") enableTrackpadHaptics = (std::stoi(val) != 0);
             else if (key == "enableSteamChords") enableSteamChords = (std::stoi(val) != 0);
             else if (key == "autoSleepMinutes") autoSleepMinutes = std::stoi(val);
             else if (key == "chordSteamY") chordSteamY = static_cast<ChordAction>(std::stoi(val));
