@@ -73,8 +73,8 @@ struct AppConfig {
     ChordAction chordSteamX = ChordAction::OnScreenKeyboard;
     ChordAction chordSteamRB = ChordAction::Screenshot;
     ChordAction chordSteamLB = ChordAction::ToggleProfile;
-    ChordAction chordSteamDUp = ChordAction::VolumeUp;
-    ChordAction chordSteamDDown = ChordAction::VolumeDown;
+    ChordAction chordSteamDUp = ChordAction::TaskManager;
+    ChordAction chordSteamDDown = ChordAction::OnScreenKeyboard;
     ChordAction chordSteamDRight = ChordAction::AltTab;
     ChordAction chordLongPress = ChordAction::PowerOffController;
     ChordAction chordSteamB = ChordAction::SwitchToBluetooth;
