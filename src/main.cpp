@@ -316,7 +316,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         if (hidKeepAliveTimer >= 2.0f) {
             hidKeepAliveTimer = 0.0f;
             if (!activeGamepad) tryAttachExistingGamepad();
-            else processor.EnableValveFullMode();
         }
 
         if (activeGamepad) {
