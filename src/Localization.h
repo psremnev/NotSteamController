@@ -66,7 +66,7 @@ struct LangStrings {
     // Горячие клавиши
     const char* hotkeysHeader;
     const char* hotkeysFixedHint;
-    const char* chordActionNames[9];
+    const char* chordActionNames[10];
     const char* comboSteamY;
     const char* comboSteamX;
     const char* comboSteamRB;
@@ -129,7 +129,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "ЖИВАЯ ПРОВЕРКА ВВОДА", "Триггеры (LT / RT)", "Трекпады и стики", "Гироскоп и ёмкостные датчики",
         "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
 
-        L"Открыть настройки", L"Выход"
+        L"Открыть настройки", L"Выход", "Переключить в режим Bluetooth"
     };
 
     static const LangStrings en = {
@@ -169,7 +169,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "LIVE INPUT VISUALIZER", "Triggers (LT / RT)", "Trackpads & Sticks", "Gyroscope & Capacitive Sensors",
         "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
 
-        L"Open Settings", L"Exit"
+        L"Open Settings", L"Exit", "Switch to Bluetooth Mode"
     };
 
     return (lang == AppLanguage::English) ? en : ru;
