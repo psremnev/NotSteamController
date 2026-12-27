@@ -94,6 +94,15 @@ void TriggerHaptic(uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t co
     if (devs) SDL_hid_free_enumeration(devs);
 }
 
+void PlayControllerTone(int freqHz, int durationMs, uint16_t amplitude) {
+    if (freqHz <= 0 || durationMs <= 0) return;
+    uint16_t periodUs = static_cast<uint16_t>(1000000 / freqHz);
+    uint16_t cycles   = static_cast<uint16_t>((freqHz * durationMs) / 1000);
+    // Подаём тональный импульс на оба актуатора (правый = 0, левый = 1)
+    TriggerHaptic(0, amplitude, periodUs, cycles);
+    TriggerHaptic(1, amplitude, periodUs, cycles);
+}
+
 void SwitchToBluetooth() {
     SendCustomFeatureReport(0xB4, 0x00, 0, 0, 0, true);
     SendCustomFeatureReport(0xB4, 0x00, 0, 0, 0, false);
