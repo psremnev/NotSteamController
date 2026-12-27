@@ -143,6 +143,12 @@ void DrawGyroBox(const LiveTelemetry& tel, const LangStrings& tr) {
     ImGui::TextColored(tel.rightStickTouch ? ImVec4(0.18f, 0.85f, 0.75f, 1.0f) : ImVec4(0.45f, 0.52f, 0.60f, 1.0f),
         "%s %s", tel.rightStickTouch ? "[●]" : "[○]", tr.capRightStick);
 
+    std::string rawStr = "Raw Cap: ";
+    if (tel.activeRawExtraButtons.empty()) rawStr += "-";
+    else {
+        for (int b : tel.activeRawExtraButtons) rawStr += std::to_string(b) + " ";
+    }
+    ImGui::TextDisabled("%s", rawStr.c_str());
     ImGui::EndChild();
     ImGui::PopStyleVar();
 }
