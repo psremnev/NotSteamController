@@ -1,9 +1,6 @@
 #pragma once
 
-enum class AppLanguage : int {
-    Russian = 0,
-    English = 1
-};
+enum class AppLanguage : int { Russian = 0, English = 1 };
 
 struct LangStrings {
     const char* languageLabel;
@@ -23,18 +20,15 @@ struct LangStrings {
     const char* profileGameDesc;
     const char* autoSaveNote;
 
-    // 6 вкладок
     const char* tabGeneral;
     const char* tabTrackpads;
     const char* tabSticks;
     const char* tabTriggers;
     const char* tabGyro;
     const char* tabHotkeys;
-
-    // Футер
     const char* btnResetDefaults;
 
-    // 1. Общие
+    // Общие
     const char* soundFeedbackLabel;
     const char* enableRumbleLabel;
     const char* rumbleStrengthLabel;
@@ -43,36 +37,33 @@ struct LangStrings {
     const char* powerOffBtnLabel;
     const char* trayHint;
 
-    // 2. Трекпады
-    const char* desktopSection;
-    const char* trackpadMouseSens;
-    const char* trackpadScrollSens;
-    const char* gameSection;
-    const char* trackpadStickSens;
-    const char* leftPadDpadDeadzone;
+    // Трекпады (адаптируются под активный профиль)
+    const char* rightPadDesktopSens;
+    const char* leftPadDesktopScroll;
+    const char* rightPadGameSens;
+    const char* leftPadGameDpadDz;
 
-    // 3. Стики
+    // Стики
     const char* leftStickDeadzone;
     const char* rightStickDeadzone;
     const char* stickSensitivity;
 
-    // 4. Триггеры
+    // Триггеры
     const char* leftTriggerThreshold;
     const char* rightTriggerThreshold;
     const char* hairTriggerMode;
 
-    // 5. Гироскоп
+    // Гироскоп
     const char* gyroActivationLabel;
     const char* gyroActOptions[5];
     const char* gyroStatusLabel;
     const char* gyroStatusActive;
     const char* gyroStatusIdle;
     const char* gyroInvertY;
-    const char* gyroMouseSens;
-    const char* gyroStickSens;
+    const char* gyroSensLabel;
     const char* gameDeadzone;
 
-    // 6. Горячие клавиши
+    // Горячие клавиши
     const char* hotkeysHeader;
     const char* hotkeysFixedHint;
     const char* chordActionNames[9];
@@ -85,6 +76,16 @@ struct LangStrings {
     const char* comboSteamDRight;
     const char* comboLongPress;
 
+    // Панель визуализации
+    const char* liveTestTitle;
+    const char* liveTriggers;
+    const char* livePadsAndSticks;
+    const char* liveGyroAndCap;
+    const char* capLeftStick;
+    const char* capRightStick;
+    const char* capLeftPad;
+    const char* capRightPad;
+
     // Трей
     const wchar_t* trayOpen;
     const wchar_t* trayExit;
@@ -92,187 +93,83 @@ struct LangStrings {
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
     static const LangStrings ru = {
-        "Язык:",
-        "Контроллер:",
-        "Не подключен",
-        "Драйвер:",
-        "Инициализация...",
-        "Ошибка памяти ViGEmClient",
-        "Драйвер ViGEmBus не найден!",
-        "Ошибка создания Xbox 360",
-        "ViGEmBus активен (Xbox 360)",
+        "Язык:", "Контроллер:", "Не подключен", "Драйвер:",
+        "Инициализация...", "Ошибка памяти ViGEmClient", "Драйвер ViGEmBus не найден!",
+        "Ошибка создания Xbox 360", "ViGEmBus активен (Xbox 360)",
 
-        "АКТИВНЫЙ ПРОФИЛЬ УПРАВЛЕНИЯ",
-        "РАБОЧИЙ СТОЛ",
-        "Левый трекпад: Скролл | Правый: Мышь | Гиро: Мышь",
-        "ИГРОВОЙ РЕЖИМ",
-        "Левый трекпад: D-Pad | Правый: Стик | Гиро: Стик",
-        "Автосохранение включено",
+        "ВЫБОР И НАСТРОЙКА ПРОФИЛЯ", "РАБОЧИЙ СТОЛ", "Левый: Скролл | Правый: Мышь | Гиро: Мышь",
+        "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Автосохранение",
 
-        "Общие",
-        "Трекпады",
-        "Стики",
-        "Триггеры",
-        "Гироскоп",
-        "Горячие клавиши",
+        "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Сбросить по умолчанию",
 
-        "Сбросить по умолчанию",
+        "Звуковой сигнал при смене профиля", "Виброотдача в играх (Rumble)", "Сила виброотдачи",
+        "Аккорды кнопки Steam (системные комбинации)", "Автовыключение при бездействии (мин, 0 = откл.)",
+        "Выключить контроллер сейчас", "Закрытие окна сворачивает программу в трей. Выход — через трей.",
 
-        "Звуковой сигнал при смене профиля",
-        "Виброотдача в играх (Rumble)",
-        "Сила виброотдачи",
-        "Аккорды кнопки Steam (системные комбинации)",
-        "Автовыключение при бездействии (мин, 0 = откл.)",
-        "Выключить контроллер сейчас",
-        "Закрытие окна сворачивает программу в трей. Полный выход — через значок в трее.",
+        "Правый трекпад: скорость курсора мыши", "Левый трекпад: скорость колеса прокрутки",
+        "Правый трекпад: чувствительность правого стика", "Левый трекпад: мёртвая зона крестовины (D-Pad)",
 
-        "Режим рабочего стола",
-        "Скорость курсора (Правый трекпад)",
-        "Скорость прокрутки (Левый трекпад)",
-        "Игровой режим (Xbox 360)",
-        "Чувствительность правого трекпада (Стик)",
-        "Мёртвая зона крестовины (Левый трекпад)",
+        "Мёртвая зона левого стика", "Мёртвая зона правого стика", "Множитель чувствительности стиков",
 
-        "Мёртвая зона левого стика",
-        "Мёртвая зона правого стика",
-        "Множитель чувствительности стиков",
-
-        "Порог срабатывания левого триггера (LT)",
-        "Порог срабатывания правого триггера (RT)",
+        "Порог срабатывания левого триггера (LT)", "Порог срабатывания правого триггера (RT)",
         "Мгновенный триггер (Hair Trigger — 100% при касании)",
 
         "Способ активации гироскопа:",
-        {
-            "Касание правого стика (по умолчанию)",
-            "Касание правого трекпада",
-            "Удержание левого бампера (LB)",
-            "Нажатие левого триггера (LT)",
-            "Всегда включён"
-        },
-        "Состояние гироскопа:",
-        "АКТИВЕН",
-        "Ожидание активации",
-        "Инвертировать вертикальную ось (Y)",
-        "Чувствительность гиро-мыши (Рабочий стол)",
-        "Чувствительность гиро-стика (Игровой режим)",
-        "Компенсация мёртвой зоны в играх",
+        { "Касание правого стика", "Касание правого трекпада", "Удержание левого бампера (LB)", "Нажатие левого триггера (LT)", "Всегда включён" },
+        "Состояние гироскопа:", "АКТИВЕН", "Ожидание активации", "Инвертировать вертикальную ось (Y)",
+        "Чувствительность гироскопа", "Компенсация мёртвой зоны в играх",
 
-        "Настройка комбинаций с зажатой кнопкой Steam (Guide):",
-        "Фиксированные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | QAM = Смена режима",
-        {
-            "Ничего не делать",
-            "Выключить контроллер",
-            "Переключить профиль (Стол / Игра)",
-            "Экранная клавиатура (OSK)",
-            "Скриншот (Win + PrintScreen)",
-            "Громкость +",
-            "Громкость -",
-            "Переключить окно (Alt + Tab)",
-            "Диспетчер задач (Ctrl+Shift+Esc)"
-        },
-        "Steam + Y",
-        "Steam + X",
-        "Steam + RB (R1)",
-        "Steam + LB (L1)",
-        "Steam + D-Pad Вверх",
-        "Steam + D-Pad Вниз",
-        "Steam + D-Pad Вправо",
-        "Долгое удержание Steam (5 сек)",
+        "Комбинации при удержании кнопки Steam (Guide):",
+        "Встроенные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | QAM = Смена профиля",
+        { "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)", "Экранная клавиатура (OSK)",
+          "Скриншот (Win + PrintScreen)", "Громкость +", "Громкость -", "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)" },
+        "Steam + Y", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
+        "Steam + D-Pad Вверх", "Steam + D-Pad Вниз", "Steam + D-Pad Вправо", "Долгое удержание Steam (5 сек)",
 
-        L"Открыть настройки",
-        L"Выход"
+        "ЖИВАЯ ПРОВЕРКА ВВОДА", "Триггеры (LT / RT)", "Трекпады и стики", "Гироскоп и ёмкостные датчики",
+        "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
+
+        L"Открыть настройки", L"Выход"
     };
 
     static const LangStrings en = {
-        "Language:",
-        "Controller:",
-        "Disconnected",
-        "Driver:",
-        "Initializing...",
-        "ViGEmClient memory error",
-        "ViGEmBus driver not found!",
-        "Failed to attach Xbox 360",
-        "ViGEmBus active (Xbox 360)",
+        "Language:", "Controller:", "Disconnected", "Driver:",
+        "Initializing...", "ViGEmClient memory error", "ViGEmBus driver not found!",
+        "Failed to attach Xbox 360", "ViGEmBus active (Xbox 360)",
 
-        "ACTIVE CONTROL PROFILE",
-        "DESKTOP MODE",
-        "Left Pad: Scroll | Right Pad: Mouse | Gyro: Mouse",
-        "GAME MODE",
-        "Left Pad: D-Pad | Right Pad: Stick | Gyro: Stick",
-        "Auto-save enabled",
+        "SELECT & CONFIGURE PROFILE", "DESKTOP MODE", "Left: Scroll | Right: Mouse | Gyro: Mouse",
+        "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Auto-saved",
 
-        "General",
-        "Trackpads",
-        "Sticks",
-        "Triggers",
-        "Gyroscope",
-        "Hotkeys",
+        "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Reset to Defaults",
 
-        "Reset to Defaults",
+        "Beep sound on profile switch", "In-Game Rumble Feedback", "Rumble Intensity",
+        "Steam Button Chords (System shortcuts)", "Auto-Sleep Idle Timeout (min, 0 = off)",
+        "Turn Off Controller Now", "Closing window minimizes to tray. Use tray icon to exit.",
 
-        "Beep sound on profile switch",
-        "In-Game Rumble Feedback",
-        "Rumble Intensity",
-        "Steam Button Chords (System shortcuts)",
-        "Auto-Sleep Idle Timeout (min, 0 = off)",
-        "Turn Off Controller Now",
-        "Closing the window minimizes to system tray. Use tray icon to exit.",
+        "Right Trackpad: Mouse Cursor Speed", "Left Trackpad: Scroll Wheel Speed",
+        "Right Trackpad: Right Stick Sensitivity", "Left Trackpad: D-Pad Deadzone",
 
-        "Desktop Mode",
-        "Cursor Speed (Right Trackpad)",
-        "Scroll Speed (Left Trackpad)",
-        "Game Mode (Xbox 360)",
-        "Right Trackpad Sensitivity (Right Stick)",
-        "Left Trackpad D-Pad Deadzone",
+        "Left Stick Deadzone", "Right Stick Deadzone", "Stick Sensitivity Multiplier",
 
-        "Left Stick Deadzone",
-        "Right Stick Deadzone",
-        "Stick Sensitivity Multiplier",
-
-        "Left Trigger Threshold (LT)",
-        "Right Trigger Threshold (RT)",
+        "Left Trigger Threshold (LT)", "Right Trigger Threshold (RT)",
         "Hair Trigger Mode (Instant 100% pull)",
 
         "Gyroscope Activation:",
-        {
-            "Right Stick Touch (default)",
-            "Right Trackpad Touch",
-            "Hold Left Bumper (LB)",
-            "Hold Left Trigger (LT)",
-            "Always On"
-        },
-        "Gyroscope Status:",
-        "ACTIVE",
-        "Idle (waiting for trigger)",
-        "Invert Vertical Axis (Y)",
-        "Gyro-Mouse Sensitivity (Desktop)",
-        "Gyro-Stick Sensitivity (Game Mode)",
-        "In-Game Stick Deadzone Compensation",
+        { "Right Stick Touch", "Right Trackpad Touch", "Hold Left Bumper (LB)", "Hold Left Trigger (LT)", "Always On" },
+        "Gyroscope Status:", "ACTIVE", "Idle (waiting)", "Invert Vertical Axis (Y)",
+        "Gyroscope Sensitivity", "In-Game Stick Deadzone Compensation",
 
-        "Customize combinations while holding the Steam (Guide) button:",
-        "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | QAM = Toggle Mode",
-        {
-            "Do Nothing",
-            "Turn Off Controller",
-            "Toggle Profile (Desktop / Game)",
-            "On-Screen Keyboard (OSK)",
-            "Screenshot (Win + PrintScreen)",
-            "Volume Up",
-            "Volume Down",
-            "Switch Window (Alt + Tab)",
-            "Task Manager (Ctrl+Shift+Esc)"
-        },
-        "Steam + Y",
-        "Steam + X",
-        "Steam + RB (R1)",
-        "Steam + LB (L1)",
-        "Steam + D-Pad Up",
-        "Steam + D-Pad Down",
-        "Steam + D-Pad Right",
-        "Long Hold Steam (5 sec)",
+        "Combinations while holding Steam (Guide) button:",
+        "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | QAM = Toggle Profile",
+        { "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)", "On-Screen Keyboard (OSK)",
+          "Screenshot (Win + PrintScreen)", "Volume Up", "Volume Down", "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)" },
+        "Steam + Y", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
+        "Steam + D-Pad Up", "Steam + D-Pad Down", "Steam + D-Pad Right", "Long Hold Steam (5 sec)",
 
-        L"Open Settings",
-        L"Exit"
+        "LIVE INPUT VISUALIZER", "Triggers (LT / RT)", "Trackpads & Sticks", "Gyroscope & Capacitive Sensors",
+        "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
+
+        L"Open Settings", L"Exit"
     };
 
     return (lang == AppLanguage::English) ? en : ru;
