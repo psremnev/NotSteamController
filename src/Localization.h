@@ -35,6 +35,7 @@ struct LangStrings {
     const char* soundFeedbackLabel;
     const char* enableRumbleLabel;
     const char* rumbleStrengthLabel;
+    const char* enableHapticsLabel;
     const char* enableChordsLabel;
     const char* autoSleepLabel;
     const char* powerOffBtnLabel;
@@ -69,7 +70,7 @@ struct LangStrings {
     // Горячие клавиши
     const char* hotkeysHeader;
     const char* hotkeysFixedHint;
-    const char* chordActionNames[10];
+    const char* chordActionNames[8];
     const char* comboSteamY;
     const char* comboSteamB;
     const char* comboSteamX;
@@ -102,11 +103,11 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Ошибка создания Xbox 360", "ViGEmBus активен (Xbox 360)",
 
         "ВЫБОР И НАСТРОЙКА ПРОФИЛЯ", "РАБОЧИЙ СТОЛ", "Левый: Скролл | Правый: Мышь | Гиро: Мышь",
-        "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Автосохранение",
+        "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Автосохранение включено",
 
         "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Диагностика", "АКТИВЕН",
         "НЕ АКТИВЕН", "Сбросить по умолчанию",
-        "Звуковой сигнал при смене профиля", "Виброотдача в играх (Rumble)", "Сила виброотдачи",
+        "Звуковой сигнал при смене профиля", "Виброотдача в играх (Rumble)", "Сила виброотдачи", "Тактильный отклик трекпадов (щёлканье при движении)",
         "Аккорды кнопки Steam (системные комбинации)", "Автовыключение при бездействии (мин, 0 = откл.)",
         "Выключить контроллер сейчас", "Закрытие окна сворачивает программу в трей. Выход — через трей.",
 
@@ -127,8 +128,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Встроенные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | Правая кнопка меню (•••) = Смена профиля",
         {
             "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)",
-            "Экранная клавиатура (OSK)", "Скриншот (Win + PrintScreen)", "Громкость +",
-            "Громкость -", "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)",
+            "Экранная клавиатура (OSK)", "Скриншот (Win + PrintScreen)",
+            "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)",
             "Переключить в режим Bluetooth"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
@@ -146,12 +147,12 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Failed to attach Xbox 360", "ViGEmBus active (Xbox 360)",
 
         "SELECT & CONFIGURE PROFILE", "DESKTOP MODE", "Left: Scroll | Right: Mouse | Gyro: Mouse",
-        "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Auto-saved",
+        "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Auto-save active",
 
         "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Diagnostics", "ACTIVE",
         "INACTIVE", "Reset to Defaults",
 
-        "Beep sound on profile switch", "In-Game Rumble Feedback", "Rumble Intensity",
+        "Beep sound on profile switch", "In-Game Rumble Feedback", "Rumble Intensity", "Trackpad Haptic Feedback (clicks on touch)",
         "Steam Button Chords (System shortcuts)", "Auto-Sleep Idle Timeout (min, 0 = off)",
         "Turn Off Controller Now", "Closing window minimizes to tray. Use tray icon to exit.",
 
@@ -172,8 +173,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | Right Menu Button (•••) = Toggle Profile",
         {
             "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)",
-            "On-Screen Keyboard (OSK)", "Screenshot (Win + PrintScreen)", "Volume Up",
-            "Volume Down", "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)",
+            "On-Screen Keyboard (OSK)", "Screenshot (Win + PrintScreen)",
+            "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)",
             "Switch to Bluetooth Mode"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
