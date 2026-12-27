@@ -10,6 +10,25 @@ void Render(const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
     ImGui::BeginChild("DiagScroll", ImVec2(0, 0), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
 
+    const char* drvText = tr.driverWaiting;
+    switch (processor.GetDriverStatus()) {
+        case DriverStatus::ErrorAlloc: drvText = tr.driverErrorAlloc; break;
+        case DriverStatus::NotFound:   drvText = tr.driverNotFound; break;
+        case DriverStatus::ErrorXbox:  drvText = tr.driverErrorXbox; break;
+        case DriverStatus::Ready:      drvText = tr.driverReady; break;
+        default: break;
+    }
+    ImGui::Text("%s %s", tr.driverLabel, drvText);
+    ImGui::SameLine();
+    bool drvOk = processor.IsViGEmConnected();
+    ImGui::PushStyleColor(ImGuiCol_Button, drvOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, drvOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, drvOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+    ImGui::SmallButton(drvOk ? tr.statusActiveBadge : tr.statusInactiveBadge);
+    ImGui::PopStyleColor(3);
+    ImGui::Separator();
+    ImGui::Spacing();
+    
     static auto hidList = ValveHid::EnumerateDevices();
     static int selectedIdx = 0;
     static std::string lastCmdResult = "-";
