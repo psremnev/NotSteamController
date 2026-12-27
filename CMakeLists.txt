@@ -55,9 +55,9 @@ endif()
 add_executable(${PROJECT_NAME} WIN32
     src/main.cpp
     src/Config.cpp
-    src/AppIcon.h
-    src/Localization.h
-    src/InputProcessor.h
+    src/ValveHid.cpp
+    src/Visualizer.cpp
+    src/SettingsTabs.cpp
     src/InputProcessor.cpp
     ${APP_RC_FILE}
     ${imgui_SOURCE_DIR}/imgui.cpp
