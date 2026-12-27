@@ -84,6 +84,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     winmm
 )
 
+target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
+
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3 /wd4828)
 endif()
