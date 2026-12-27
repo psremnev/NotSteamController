@@ -37,7 +37,7 @@ struct LangStrings {
     const char* powerOffBtnLabel;
     const char* trayHint;
 
-    // Трекпады (адаптируются под активный профиль)
+    // Трекпады
     const char* rightPadDesktopSens;
     const char* leftPadDesktopScroll;
     const char* rightPadGameSens;
@@ -68,6 +68,7 @@ struct LangStrings {
     const char* hotkeysFixedHint;
     const char* chordActionNames[10];
     const char* comboSteamY;
+    const char* comboSteamB;
     const char* comboSteamX;
     const char* comboSteamRB;
     const char* comboSteamLB;
@@ -120,16 +121,20 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Чувствительность гироскопа", "Компенсация мёртвой зоны в играх",
 
         "Комбинации при удержании кнопки Steam (Guide):",
-        "Встроенные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | QAM = Смена профиля",
-        { "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)", "Экранная клавиатура (OSK)",
-          "Скриншот (Win + PrintScreen)", "Громкость +", "Громкость -", "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)" },
-        "Steam + Y", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
+        "Встроенные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | Правая кнопка меню (•••) = Смена профиля",
+        {
+            "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)",
+            "Экранная клавиатура (OSK)", "Скриншот (Win + PrintScreen)", "Громкость +",
+            "Громкость -", "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)",
+            "Переключить в режим Bluetooth"
+        },
+        "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
         "Steam + D-Pad Вверх", "Steam + D-Pad Вниз", "Steam + D-Pad Вправо", "Долгое удержание Steam (5 сек)",
 
         "ЖИВАЯ ПРОВЕРКА ВВОДА", "Триггеры (LT / RT)", "Трекпады и стики", "Гироскоп и ёмкостные датчики",
         "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
 
-        L"Открыть настройки", L"Выход", "Переключить в режим Bluetooth"
+        L"Открыть настройки", L"Выход"
     };
 
     static const LangStrings en = {
@@ -160,16 +165,20 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Gyroscope Sensitivity", "In-Game Stick Deadzone Compensation",
 
         "Combinations while holding Steam (Guide) button:",
-        "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | QAM = Toggle Profile",
-        { "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)", "On-Screen Keyboard (OSK)",
-          "Screenshot (Win + PrintScreen)", "Volume Up", "Volume Down", "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)" },
-        "Steam + Y", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
+        "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | Right Menu Button (•••) = Toggle Profile",
+        {
+            "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)",
+            "On-Screen Keyboard (OSK)", "Screenshot (Win + PrintScreen)", "Volume Up",
+            "Volume Down", "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)",
+            "Switch to Bluetooth Mode"
+        },
+        "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
         "Steam + D-Pad Up", "Steam + D-Pad Down", "Steam + D-Pad Right", "Long Hold Steam (5 sec)",
 
         "LIVE INPUT VISUALIZER", "Triggers (LT / RT)", "Trackpads & Sticks", "Gyroscope & Capacitive Sensors",
         "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
 
-        L"Open Settings", L"Exit", "Switch to Bluetooth Mode"
+        L"Open Settings", L"Exit"
     };
 
     return (lang == AppLanguage::English) ? en : ru;
