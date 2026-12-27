@@ -118,7 +118,7 @@ void DrawTriggersBox(const LiveTelemetry& tel, const ProfileSettings& prof, cons
     ImGui::PopStyleVar();
 }
 
-void DrawGyroBox(const LiveTelemetry& tel, const LangStrings& tr) {
+void DrawGyroBox(const LiveTelemetry& tel, const ProfileSettings& prof, const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 16));
     ImGui::BeginChild("VizGyro", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -135,21 +135,16 @@ void DrawGyroBox(const LiveTelemetry& tel, const LangStrings& tr) {
     dl->AddCircle(center, radius, tel.gyroActive ? IM_COL32(45, 220, 110, 255) : IM_COL32(55, 72, 95, 255), 40, 2.5f);
 
     float gx = std::clamp(-tel.gyroYaw * 0.25f, -1.0f, 1.0f) * (radius - 12.0f);
-    float gy = std::clamp(-tel.gyroPitch * 0.25f, -1.0f, 1.0f) * (radius - 12.0f);
+    float invY = prof.invertGyroY ? -1.0f : 1.0f;
+    float gy = std::clamp(-tel.gyroPitch * invY * 0.25f, -1.0f, 1.0f) * (radius - 12.0f);
     dl->AddCircleFilled(ImVec2(center.x + gx, center.y + gy), 11.0f,
         tel.gyroActive ? IM_COL32(45, 220, 110, 255) : IM_COL32(100, 120, 145, 255));
 
     ImGui::Dummy(ImVec2(0, radius * 2.0f + 16.0f));
-    ImGui::Text("Pitch: %.2f | Yaw: %.2f", tel.gyroPitch, tel.gyroYaw);
+    ImGui::Text("Pitch: %.2f | Yaw: %.2f", tel.gyroPitch * invY, tel.gyroYaw);
     ImGui::TextColored(tel.rightStickTouch ? ImVec4(0.18f, 0.85f, 0.75f, 1.0f) : ImVec4(0.45f, 0.52f, 0.60f, 1.0f),
-        "%s %s", tel.rightStickTouch ? "[●]" : "[○]", tr.capRightStick);
+        "%s %s", tel.rightStickTouch ? "[*]" : "[ ]", tr.capRightStick);
 
-    std::string rawStr = "Raw Cap: ";
-    if (tel.activeRawExtraButtons.empty()) rawStr += "-";
-    else {
-        for (int b : tel.activeRawExtraButtons) rawStr += std::to_string(b) + " ";
-    }
-    ImGui::TextDisabled("%s", rawStr.c_str());
     ImGui::EndChild();
     ImGui::PopStyleVar();
 }
