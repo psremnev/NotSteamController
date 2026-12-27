@@ -23,19 +23,27 @@ struct LangStrings {
     const char* profileGameDesc;
     const char* autoSaveNote;
 
-    // Вкладки
+    // 6 вкладок
     const char* tabGeneral;
     const char* tabTrackpads;
     const char* tabSticks;
     const char* tabTriggers;
     const char* tabGyro;
+    const char* tabHotkeys;
 
-    // Вкладка: Общие
+    // Футер
+    const char* btnResetDefaults;
+
+    // 1. Общие
     const char* soundFeedbackLabel;
-    const char* hotkeyHint;
+    const char* enableRumbleLabel;
+    const char* rumbleStrengthLabel;
+    const char* enableChordsLabel;
+    const char* autoSleepLabel;
+    const char* powerOffBtnLabel;
     const char* trayHint;
 
-    // Вкладка: Трекпады
+    // 2. Трекпады
     const char* desktopSection;
     const char* trackpadMouseSens;
     const char* trackpadScrollSens;
@@ -43,17 +51,17 @@ struct LangStrings {
     const char* trackpadStickSens;
     const char* leftPadDpadDeadzone;
 
-    // Вкладка: Стики
+    // 3. Стики
     const char* leftStickDeadzone;
     const char* rightStickDeadzone;
     const char* stickSensitivity;
 
-    // Вкладка: Триггеры
+    // 4. Триггеры
     const char* leftTriggerThreshold;
     const char* rightTriggerThreshold;
     const char* hairTriggerMode;
 
-    // Вкладка: Гироскоп
+    // 5. Гироскоп
     const char* gyroActivationLabel;
     const char* gyroActOptions[5];
     const char* gyroStatusLabel;
@@ -66,6 +74,19 @@ struct LangStrings {
     const char* gyroMouseSens;
     const char* gyroStickSens;
     const char* gameDeadzone;
+
+    // 6. Горячие клавиши
+    const char* hotkeysHeader;
+    const char* hotkeysFixedHint;
+    const char* chordActionNames[9];
+    const char* comboSteamY;
+    const char* comboSteamX;
+    const char* comboSteamRB;
+    const char* comboSteamLB;
+    const char* comboSteamDUp;
+    const char* comboSteamDDown;
+    const char* comboSteamDRight;
+    const char* comboLongPress;
 
     // Трей
     const wchar_t* trayOpen;
@@ -89,16 +110,23 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Левый трекпад: Скролл | Правый: Мышь | Гиро: Мышь",
         "ИГРОВОЙ РЕЖИМ",
         "Левый трекпад: D-Pad | Правый: Стик | Гиро: Стик",
-        "Все изменения сохраняются автоматически",
+        "Автосохранение включено",
 
         "Общие",
         "Трекпады",
         "Стики",
         "Триггеры",
         "Гироскоп",
+        "Горячие клавиши",
+
+        "Сбросить по умолчанию",
 
         "Звуковой сигнал при смене профиля",
-        "Быстрое переключение на геймпаде: кнопка QAM или Start + Back",
+        "Виброотдача в играх (Rumble)",
+        "Сила виброотдачи",
+        "Аккорды кнопки Steam (системные комбинации)",
+        "Автовыключение при бездействии (мин, 0 = откл.)",
+        "Выключить контроллер сейчас",
         "Закрытие окна сворачивает программу в трей. Полный выход — через значок в трее.",
 
         "Режим рабочего стола",
@@ -135,6 +163,28 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Чувствительность гиро-стика (Игровой режим)",
         "Компенсация мёртвой зоны в играх",
 
+        "Настройка комбинаций с зажатой кнопкой Steam (Guide):",
+        "Фиксированные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | QAM = Смена режима",
+        {
+            "Ничего не делать",
+            "Выключить контроллер",
+            "Переключить профиль (Стол / Игра)",
+            "Экранная клавиатура (OSK)",
+            "Скриншот (Win + PrintScreen)",
+            "Громкость +",
+            "Громкость -",
+            "Переключить окно (Alt + Tab)",
+            "Диспетчер задач (Ctrl+Shift+Esc)"
+        },
+        "Steam + Y",
+        "Steam + X",
+        "Steam + RB (R1)",
+        "Steam + LB (L1)",
+        "Steam + D-Pad Вверх",
+        "Steam + D-Pad Вниз",
+        "Steam + D-Pad Вправо",
+        "Долгое удержание Steam (5 сек)",
+
         L"Открыть настройки",
         L"Выход"
     };
@@ -155,16 +205,23 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Left Pad: Scroll | Right Pad: Mouse | Gyro: Mouse",
         "GAME MODE",
         "Left Pad: D-Pad | Right Pad: Stick | Gyro: Stick",
-        "All settings are saved automatically",
+        "Auto-save enabled",
 
         "General",
         "Trackpads",
         "Sticks",
         "Triggers",
         "Gyroscope",
+        "Hotkeys",
+
+        "Reset to Defaults",
 
         "Beep sound on profile switch",
-        "Quick toggle on gamepad: QAM button or Start + Back",
+        "In-Game Rumble Feedback",
+        "Rumble Intensity",
+        "Steam Button Chords (System shortcuts)",
+        "Auto-Sleep Idle Timeout (min, 0 = off)",
+        "Turn Off Controller Now",
         "Closing the window minimizes to system tray. Use tray icon to exit.",
 
         "Desktop Mode",
@@ -200,6 +257,28 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Gyro-Mouse Sensitivity (Desktop)",
         "Gyro-Stick Sensitivity (Game Mode)",
         "In-Game Stick Deadzone Compensation",
+
+        "Customize combinations while holding the Steam (Guide) button:",
+        "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | QAM = Toggle Mode",
+        {
+            "Do Nothing",
+            "Turn Off Controller",
+            "Toggle Profile (Desktop / Game)",
+            "On-Screen Keyboard (OSK)",
+            "Screenshot (Win + PrintScreen)",
+            "Volume Up",
+            "Volume Down",
+            "Switch Window (Alt + Tab)",
+            "Task Manager (Ctrl+Shift+Esc)"
+        },
+        "Steam + Y",
+        "Steam + X",
+        "Steam + RB (R1)",
+        "Steam + LB (L1)",
+        "Steam + D-Pad Up",
+        "Steam + D-Pad Down",
+        "Steam + D-Pad Right",
+        "Long Hold Steam (5 sec)",
 
         L"Open Settings",
         L"Exit"
