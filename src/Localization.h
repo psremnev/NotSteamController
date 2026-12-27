@@ -26,6 +26,11 @@ struct LangStrings {
     const char* tabTriggers;
     const char* tabGyro;
     const char* tabHotkeys;
+    const char* tabHotkeys;
+    const char* tabDiagnostics;
+    const char* statusActiveBadge;
+    const char* statusInactiveBadge;
+    const char* btnResetDefaults;
     const char* btnResetDefaults;
 
     // Общие
@@ -101,8 +106,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "ВЫБОР И НАСТРОЙКА ПРОФИЛЯ", "РАБОЧИЙ СТОЛ", "Левый: Скролл | Правый: Мышь | Гиро: Мышь",
         "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Автосохранение",
 
-        "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Сбросить по умолчанию",
-
+        "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Диагностика", "АКТИВЕН",
+        "НЕ АКТИВЕН", "Сбросить по умолчанию",
         "Звуковой сигнал при смене профиля", "Виброотдача в играх (Rumble)", "Сила виброотдачи",
         "Аккорды кнопки Steam (системные комбинации)", "Автовыключение при бездействии (мин, 0 = откл.)",
         "Выключить контроллер сейчас", "Закрытие окна сворачивает программу в трей. Выход — через трей.",
@@ -145,7 +150,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "SELECT & CONFIGURE PROFILE", "DESKTOP MODE", "Left: Scroll | Right: Mouse | Gyro: Mouse",
         "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Auto-saved",
 
-        "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Reset to Defaults",
+        "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Diagnostics", "ACTIVE",
+        "INACTIVE", "Reset to Defaults",
 
         "Beep sound on profile switch", "In-Game Rumble Feedback", "Rumble Intensity",
         "Steam Button Chords (System shortcuts)", "Auto-Sleep Idle Timeout (min, 0 = off)",
