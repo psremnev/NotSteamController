@@ -236,13 +236,39 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     processor.InitViGEm();
 
     SDL_Gamepad* activeGamepad = nullptr;
+    auto isRealSteamController = [](SDL_JoystickID id) -> bool {
+        Uint16 vid = SDL_GetJoystickVendorForID(id);
+        Uint16 pid = SDL_GetJoystickProductForID(id);
+        // Игнорируем виртуальный Xbox 360 (VID 0x045E, PID 0x028E)
+        if (vid == 0x045E && pid == 0x028E) return false;
+        // Приоритет устройствам Valve (0x28DE) или любым другим физическим геймпадам
+        return true;
+    };
+
     auto tryAttachExistingGamepad = [&]() {
         if (activeGamepad) return;
         int count = 0;
         SDL_JoystickID* ids = SDL_GetGamepads(&count);
         if (ids) {
-            if (count > 0) {
-                activeGamepad = SDL_OpenGamepad(ids[0]);
+            // Сначала ищем именно устройство Valve (0x28DE)
+            SDL_JoystickID targetId = 0;
+            for (int i = 0; i < count; ++i) {
+                if (SDL_GetJoystickVendorForID(ids[i]) == 0x28DE) {
+                    targetId = ids[i];
+                    break;
+                }
+            }
+            // Если Valve не найден, берём любой другой не-виртуальный геймпад
+            if (targetId == 0) {
+                for (int i = 0; i < count; ++i) {
+                    if (isRealSteamController(ids[i])) {
+                        targetId = ids[i];
+                        break;
+                    }
+                }
+            }
+            if (targetId != 0) {
+                activeGamepad = SDL_OpenGamepad(targetId);
                 if (activeGamepad) {
                     processor.EnableValveFullMode();
                     if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
@@ -271,11 +297,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_GAMEPAD_ADDED && !activeGamepad) {
-                activeGamepad = SDL_OpenGamepad(event.gdevice.which);
-                if (activeGamepad) {
-                    processor.EnableValveFullMode();
-                    if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
-                        SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
+                if (isRealSteamController(event.gdevice.which)) {
+                    activeGamepad = SDL_OpenGamepad(event.gdevice.which);
+                    if (activeGamepad) {
+                        processor.EnableValveFullMode();
+                        if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
+                            SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
+                        }
                     }
                 }
             } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
@@ -336,7 +364,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     default: break;
                 }
                 ImGui::TextColored(processor.IsViGEmConnected() ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(1.0f, 0.40f, 0.40f, 1.0f),
-                    "● %s %s", tr.driverLabel, drvText);
+                    "[*] %s %s", tr.driverLabel, drvText);
                 ImGui::EndGroup();
 
                 float langBoxW = 200.0f;
@@ -364,7 +392,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             {
                 ImGui::TextDisabled("%s", tr.profileHeader);
                 ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - 180.0f);
-                ImGui::TextColored(ImVec4(0.35f, 0.75f, 1.0f, 0.90f), "✓ %s", tr.autoSaveNote);
+                ImGui::TextColored(ImVec4(0.35f, 0.75f, 1.0f, 0.90f), "OK] %s", tr.autoSaveNote);
                 ImGui::Spacing();
 
                 float cardWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
