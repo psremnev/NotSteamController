@@ -63,7 +63,7 @@ struct AppConfig {
     float rumbleStrength = 1.0f;
     bool enableTrackpadHaptics = true;
     bool enableSteamChords = true;
-    bool enableSteamChords = true;
+    bool showDiagnosticsTab = true; // По умолчанию включено для отладки, потом можно скрыть
     int autoSleepMinutes = 15;
 
     ProfileSettings desktop;
@@ -96,6 +96,7 @@ struct AppConfig {
         enableTrackpadHaptics = true;
         enableSteamChords = true;
         autoSleepMinutes = 15;
+        showDiagnosticsTab = false;
     }
 
     void ResetHotkeys() {
