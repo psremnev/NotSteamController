@@ -1,0 +1,94 @@
+#include "Config.h"
+
+void AppConfig::Save(const std::string& path) const {
+    std::ofstream out(path);
+    if (!out) return;
+
+    auto writeProfile = [&](const std::string& p, const ProfileSettings& s) {
+        out << p << "rightPadSens=" << s.rightPadSens << "\n";
+        out << p << "leftPadSens=" << s.leftPadSens << "\n";
+        out << p << "leftPadDeadzone=" << s.leftPadDeadzone << "\n";
+        out << p << "leftStickDeadzone=" << s.leftStickDeadzone << "\n";
+        out << p << "rightStickDeadzone=" << s.rightStickDeadzone << "\n";
+        out << p << "stickSensitivity=" << s.stickSensitivity << "\n";
+        out << p << "leftTriggerThreshold=" << s.leftTriggerThreshold << "\n";
+        out << p << "rightTriggerThreshold=" << s.rightTriggerThreshold << "\n";
+        out << p << "hairTriggerMode=" << (s.hairTriggerMode ? 1 : 0) << "\n";
+        out << p << "gyroActivation=" << static_cast<int>(s.gyroActivation) << "\n";
+        out << p << "gyroSens=" << s.gyroSens << "\n";
+        out << p << "gameStickDeadzone=" << s.gameStickDeadzone << "\n";
+        out << p << "invertGyroY=" << (s.invertGyroY ? 1 : 0) << "\n";
+    };
+
+    out << "language=" << static_cast<int>(language) << "\n";
+    out << "currentMode=" << static_cast<int>(currentMode) << "\n";
+    out << "soundFeedback=" << (soundFeedback ? 1 : 0) << "\n";
+    out << "enableRumble=" << (enableRumble ? 1 : 0) << "\n";
+    out << "rumbleStrength=" << rumbleStrength << "\n";
+    out << "enableSteamChords=" << (enableSteamChords ? 1 : 0) << "\n";
+    out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
+
+    writeProfile("desk_", desktop);
+    writeProfile("game_", game);
+
+    out << "chordSteamY=" << static_cast<int>(chordSteamY) << "\n";
+    out << "chordSteamX=" << static_cast<int>(chordSteamX) << "\n";
+    out << "chordSteamRB=" << static_cast<int>(chordSteamRB) << "\n";
+    out << "chordSteamLB=" << static_cast<int>(chordSteamLB) << "\n";
+    out << "chordSteamDUp=" << static_cast<int>(chordSteamDUp) << "\n";
+    out << "chordSteamDDown=" << static_cast<int>(chordSteamDDown) << "\n";
+    out << "chordSteamDRight=" << static_cast<int>(chordSteamDRight) << "\n";
+    out << "chordLongPress=" << static_cast<int>(chordLongPress) << "\n";
+}
+
+void AppConfig::Load(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) return;
+
+    auto readProfile = [](const std::string& key, const std::string& val, const std::string& p, ProfileSettings& s) -> bool {
+        if (key.rfind(p, 0) != 0) return false;
+        std::string k = key.substr(p.size());
+        if (k == "rightPadSens") s.rightPadSens = std::stof(val);
+        else if (k == "leftPadSens") s.leftPadSens = std::stof(val);
+        else if (k == "leftPadDeadzone") s.leftPadDeadzone = std::stof(val);
+        else if (k == "leftStickDeadzone") s.leftStickDeadzone = std::stof(val);
+        else if (k == "rightStickDeadzone") s.rightStickDeadzone = std::stof(val);
+        else if (k == "stickSensitivity") s.stickSensitivity = std::stof(val);
+        else if (k == "leftTriggerThreshold") s.leftTriggerThreshold = std::stof(val);
+        else if (k == "rightTriggerThreshold") s.rightTriggerThreshold = std::stof(val);
+        else if (k == "hairTriggerMode") s.hairTriggerMode = (std::stoi(val) != 0);
+        else if (k == "gyroActivation") s.gyroActivation = static_cast<GyroActivationMode>(std::stoi(val));
+        else if (k == "gyroSens") s.gyroSens = std::stof(val);
+        else if (k == "gameStickDeadzone") s.gameStickDeadzone = std::stof(val);
+        else if (k == "invertGyroY") s.invertGyroY = (std::stoi(val) != 0);
+        return true;
+    };
+
+    std::string line;
+    while (std::getline(in, line)) {
+        auto pos = line.find('=');
+        if (pos == std::string::npos) continue;
+        std::string key = line.substr(0, pos);
+        std::string val = line.substr(pos + 1);
+        try {
+            if (readProfile(key, val, "desk_", desktop)) continue;
+            if (readProfile(key, val, "game_", game)) continue;
+
+            if (key == "language") language = static_cast<AppLanguage>(std::stoi(val));
+            else if (key == "currentMode") currentMode = static_cast<AppMode>(std::stoi(val));
+            else if (key == "soundFeedback") soundFeedback = (std::stoi(val) != 0);
+            else if (key == "enableRumble") enableRumble = (std::stoi(val) != 0);
+            else if (key == "rumbleStrength") rumbleStrength = std::stof(val);
+            else if (key == "enableSteamChords") enableSteamChords = (std::stoi(val) != 0);
+            else if (key == "autoSleepMinutes") autoSleepMinutes = std::stoi(val);
+            else if (key == "chordSteamY") chordSteamY = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamX") chordSteamX = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamRB") chordSteamRB = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamLB") chordSteamLB = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamDUp") chordSteamDUp = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamDDown") chordSteamDDown = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamDRight") chordSteamDRight = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordLongPress") chordLongPress = static_cast<ChordAction>(std::stoi(val));
+        } catch (...) {}
+    }
+}
