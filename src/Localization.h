@@ -37,6 +37,7 @@ struct LangStrings {
     const char* rumbleStrengthLabel;
     const char* enableHapticsLabel;
     const char* enableChordsLabel;
+    const char* showDiagLabel;
     const char* autoSleepLabel;
     const char* powerOffBtnLabel;
     const char* trayHint;
@@ -108,7 +109,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Диагностика", "АКТИВЕН",
         "НЕ АКТИВЕН", "Сбросить по умолчанию",
         "Звуковой сигнал при смене профиля", "Виброотдача в играх (Rumble)", "Сила виброотдачи", "Тактильный отклик трекпадов (щёлканье при движении)",
-        "Аккорды кнопки Steam (системные комбинации)", "Автовыключение при бездействии (мин, 0 = откл.)",
+        "Аккорды кнопки Steam (системные комбинации)", "Показывать вкладку «Диагностика»", "Автовыключение при бездействии (мин, 0 = откл.)",
         "Выключить контроллер сейчас", "Закрытие окна сворачивает программу в трей. Выход — через трей.",
 
         "Правый трекпад: скорость курсора мыши", "Левый трекпад: скорость колеса прокрутки",
@@ -153,7 +154,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "INACTIVE", "Reset to Defaults",
 
         "Beep sound on profile switch", "In-Game Rumble Feedback", "Rumble Intensity", "Trackpad Haptic Feedback (clicks on touch)",
-        "Steam Button Chords (System shortcuts)", "Auto-Sleep Idle Timeout (min, 0 = off)",
+        "Steam Button Chords (System shortcuts)", "Show Diagnostics Tab", "Auto-Sleep Idle Timeout (min, 0 = off)",
         "Turn Off Controller Now", "Closing window minimizes to tray. Use tray icon to exit.",
 
         "Right Trackpad: Mouse Cursor Speed", "Left Trackpad: Scroll Wheel Speed",
