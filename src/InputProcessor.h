@@ -4,6 +4,7 @@
 #include <Windows.h>
 #include <ViGEm/Client.h>
 #include <vector>
+#include <chrono>
 
 enum class DriverStatus {
     Waiting,
@@ -25,6 +26,8 @@ public:
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
     void SetMode(AppMode mode);
     void ToggleMode();
+    void PowerOffController();
+    void ResetIdleTimer();
 
     bool isGyroCurrentlyActive = false;
     bool leftPadTouched = false;
@@ -36,8 +39,15 @@ public:
 private:
     PVIGEM_CLIENT vigemClient_ = nullptr;
     PVIGEM_TARGET x360Target_ = nullptr;
+    SDL_Gamepad* currentGamepad_ = nullptr;
     bool vigemConnected_ = false;
     DriverStatus driverStatus_ = DriverStatus::Waiting;
+
+    std::chrono::steady_clock::time_point lastActivityTime_;
+    std::chrono::steady_clock::time_point guidePressStart_;
+    bool prevGuidePressed_ = false;
+    bool chordUsedThisHold_ = false;
+    bool prevChordAction_ = false;
 
     bool prevLeftTouch_ = false;
     float prevLeftX_ = 0.0f;
@@ -55,10 +65,17 @@ private:
     bool prevRightPadClick_ = false;
     bool prevToggleCombo_ = false;
 
+    static void CALLBACK OnX360Notification(
+        PVIGEM_CLIENT Client, PVIGEM_TARGET Target,
+        UCHAR LargeMotor, UCHAR SmallMotor, UCHAR LedNumber, LPVOID UserContext);
+
+    void ExecuteChordAction(ChordAction action);
+    bool HandleSteamChords(SDL_Gamepad* gamepad, float dt);
     bool CheckGyroTrigger(SDL_Gamepad* gamepad, bool rightPadDown) const;
     void SendMouseMove(float dx, float dy);
     void SendMouseWheel(float dy);
     void SendMouseButton(DWORD downFlag, DWORD upFlag, bool isPressed, bool& prevState);
+    void SendKeyCombo(WORD mod1, WORD mod2, WORD mainKey);
 
     void UpdateDesktopMode(SDL_Gamepad* gamepad, float dt);
     void UpdateGameMode(SDL_Gamepad* gamepad, float dt);
