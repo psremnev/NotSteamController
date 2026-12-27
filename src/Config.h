@@ -15,7 +15,8 @@ enum class GyroActivationMode : int {
 
 enum class ChordAction : int {
     None = 0, PowerOffController = 1, ToggleProfile = 2, OnScreenKeyboard = 3,
-    Screenshot = 4, VolumeUp = 5, VolumeDown = 6, AltTab = 7, TaskManager = 8
+    Screenshot = 4, VolumeUp = 5, VolumeDown = 6, AltTab = 7, TaskManager = 8,
+    SwitchToBluetooth = 9
 };
 
 struct ProfileSettings {
@@ -75,6 +76,7 @@ struct AppConfig {
     ChordAction chordSteamDDown = ChordAction::VolumeDown;
     ChordAction chordSteamDRight = ChordAction::AltTab;
     ChordAction chordLongPress = ChordAction::PowerOffController;
+    ChordAction chordSteamB = ChordAction::SwitchToBluetooth;
 
     AppConfig() {
         desktop.ResetTrackpads(false);
@@ -92,6 +94,7 @@ struct AppConfig {
         chordSteamRB = ChordAction::Screenshot; chordSteamLB = ChordAction::ToggleProfile;
         chordSteamDUp = ChordAction::VolumeUp; chordSteamDDown = ChordAction::VolumeDown;
         chordSteamDRight = ChordAction::AltTab; chordLongPress = ChordAction::PowerOffController;
+        chordSteamB = ChordAction::SwitchToBluetooth;
     }
 
     void Save(const std::string& path = "config.ini") const;
