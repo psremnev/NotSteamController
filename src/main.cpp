@@ -236,51 +236,46 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     processor.InitViGEm();
 
     SDL_Gamepad* activeGamepad = nullptr;
-    auto isRealSteamController = [](SDL_JoystickID id) -> bool {
-        Uint16 vid = SDL_GetJoystickVendorForID(id);
-        Uint16 pid = SDL_GetJoystickProductForID(id);
-        // Игнорируем виртуальный Xbox 360 (VID 0x045E, PID 0x028E)
-        if (vid == 0x045E && pid == 0x028E) return false;
-        // Приоритет устройствам Valve (0x28DE) или любым другим физическим геймпадам
-        return true;
+    auto openTargetGamepad = [&](SDL_JoystickID id) {
+        if (activeGamepad) {
+            SDL_CloseGamepad(activeGamepad);
+            activeGamepad = nullptr;
+        }
+        activeGamepad = SDL_OpenGamepad(id);
+        if (activeGamepad) {
+            processor.EnableValveFullMode();
+            if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
+                SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
+            }
+        }
     };
 
     auto tryAttachExistingGamepad = [&]() {
-        if (activeGamepad) return;
+        bool alreadyHasValve = activeGamepad && (SDL_GetJoystickVendorForID(SDL_GetGamepadID(activeGamepad)) == 0x28DE);
+        if (alreadyHasValve) return;
+
         int count = 0;
         SDL_JoystickID* ids = SDL_GetGamepads(&count);
         if (ids) {
-            // Сначала ищем именно устройство Valve (0x28DE)
-            SDL_JoystickID targetId = 0;
+            SDL_JoystickID valveId = 0;
+            SDL_JoystickID fallbackId = 0;
             for (int i = 0; i < count; ++i) {
-                if (SDL_GetJoystickVendorForID(ids[i]) == 0x28DE) {
-                    targetId = ids[i];
-                    break;
-                }
+                Uint16 vid = SDL_GetJoystickVendorForID(ids[i]);
+                Uint16 pid = SDL_GetJoystickProductForID(ids[i]);
+                if (vid == 0x045E && pid == 0x028E) continue;
+
+                if (vid == 0x28DE) { valveId = ids[i]; break; }
+                if (fallbackId == 0) fallbackId = ids[i];
             }
-            // Если Valve не найден, берём любой другой не-виртуальный геймпад
-            if (targetId == 0) {
-                for (int i = 0; i < count; ++i) {
-                    if (isRealSteamController(ids[i])) {
-                        targetId = ids[i];
-                        break;
-                    }
-                }
-            }
-            if (targetId != 0) {
-                activeGamepad = SDL_OpenGamepad(targetId);
-                if (activeGamepad) {
-                    processor.EnableValveFullMode();
-                    if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
-                        SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
-                    }
-                }
-            }
+
+            if (valveId != 0) openTargetGamepad(valveId);
+            else if (!activeGamepad && fallbackId != 0) openTargetGamepad(fallbackId);
+
             SDL_free(ids);
         }
     };
     tryAttachExistingGamepad();
-
+    
     auto lastTime = std::chrono::steady_clock::now();
     float hidKeepAliveTimer = 0.0f;
     bool needSave = false;
@@ -296,15 +291,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_GAMEPAD_ADDED && !activeGamepad) {
-                if (isRealSteamController(event.gdevice.which)) {
-                    activeGamepad = SDL_OpenGamepad(event.gdevice.which);
-                    if (activeGamepad) {
-                        processor.EnableValveFullMode();
-                        if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
-                            SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
-                        }
-                    }
+            if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
+                Uint16 vid = SDL_GetJoystickVendorForID(event.gdevice.which);
+                Uint16 pid = SDL_GetJoystickProductForID(event.gdevice.which);
+                if (vid == 0x045E && pid == 0x028E) continue; // Игнорируем виртуальный Xbox 360
+
+                bool hasValve = activeGamepad && (SDL_GetJoystickVendorForID(SDL_GetGamepadID(activeGamepad)) == 0x28DE);
+                if (vid == 0x28DE || (!activeGamepad && !hasValve)) {
+                    openTargetGamepad(event.gdevice.which);
                 }
             } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
                 if (activeGamepad && SDL_GetGamepadID(activeGamepad) == event.gdevice.which) {
