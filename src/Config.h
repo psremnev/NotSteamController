@@ -15,8 +15,7 @@ enum class GyroActivationMode : int {
 
 enum class ChordAction : int {
     None = 0, PowerOffController = 1, ToggleProfile = 2, OnScreenKeyboard = 3,
-    Screenshot = 4, VolumeUp = 5, VolumeDown = 6, AltTab = 7, TaskManager = 8,
-    SwitchToBluetooth = 9
+    Screenshot = 4, AltTab = 5, TaskManager = 6, SwitchToBluetooth = 7
 };
 
 struct ProfileSettings {
@@ -62,6 +61,8 @@ struct AppConfig {
     bool soundFeedback = true;
     bool enableRumble = true;
     float rumbleStrength = 1.0f;
+    bool enableTrackpadHaptics = true;
+    bool enableSteamChords = true;
     bool enableSteamChords = true;
     int autoSleepMinutes = 15;
 
@@ -88,13 +89,25 @@ struct AppConfig {
     ProfileSettings& ActiveProfile() { return (currentMode == AppMode::Desktop) ? desktop : game; }
     const ProfileSettings& ActiveProfile() const { return (currentMode == AppMode::Desktop) ? desktop : game; }
 
-    void ResetGeneral() { soundFeedback = true; enableRumble = true; rumbleStrength = 1.0f; enableSteamChords = true; autoSleepMinutes = 15; }
+    void ResetGeneral() {
+        soundFeedback = true;
+        enableRumble = true;
+        rumbleStrength = 1.0f;
+        enableTrackpadHaptics = true;
+        enableSteamChords = true;
+        autoSleepMinutes = 15;
+    }
+
     void ResetHotkeys() {
-        chordSteamY = ChordAction::PowerOffController; chordSteamX = ChordAction::OnScreenKeyboard;
-        chordSteamRB = ChordAction::Screenshot; chordSteamLB = ChordAction::ToggleProfile;
-        chordSteamDUp = ChordAction::VolumeUp; chordSteamDDown = ChordAction::VolumeDown;
-        chordSteamDRight = ChordAction::AltTab; chordLongPress = ChordAction::PowerOffController;
+        chordSteamY = ChordAction::PowerOffController;
         chordSteamB = ChordAction::SwitchToBluetooth;
+        chordSteamX = ChordAction::OnScreenKeyboard;
+        chordSteamRB = ChordAction::Screenshot;
+        chordSteamLB = ChordAction::ToggleProfile;
+        chordSteamDUp = ChordAction::TaskManager;
+        chordSteamDDown = ChordAction::OnScreenKeyboard;
+        chordSteamDRight = ChordAction::AltTab;
+        chordLongPress = ChordAction::PowerOffController;
     }
 
     void Save(const std::string& path = "config.ini") const;
