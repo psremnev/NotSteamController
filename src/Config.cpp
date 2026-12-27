@@ -39,6 +39,7 @@ void AppConfig::Save(const std::string& path) const {
     out << "chordSteamDDown=" << static_cast<int>(chordSteamDDown) << "\n";
     out << "chordSteamDRight=" << static_cast<int>(chordSteamDRight) << "\n";
     out << "chordLongPress=" << static_cast<int>(chordLongPress) << "\n";
+    out << "chordSteamB=" << static_cast<int>(chordSteamB) << "\n";
 }
 
 void AppConfig::Load(const std::string& path) {
@@ -89,6 +90,7 @@ void AppConfig::Load(const std::string& path) {
             else if (key == "chordSteamDDown") chordSteamDDown = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamDRight") chordSteamDRight = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordLongPress") chordLongPress = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamB") chordSteamB = static_cast<ChordAction>(std::stoi(val));
         } catch (...) {}
     }
 }
