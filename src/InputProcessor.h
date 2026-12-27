@@ -29,6 +29,7 @@ public:
     InputProcessor();
     ~InputProcessor();
 
+    bool toggleOverlayRequested = false;
     bool InitViGEm();
     bool IsViGEmConnected() const { return vigemConnected_; }
     DriverStatus GetDriverStatus() const { return driverStatus_; }
