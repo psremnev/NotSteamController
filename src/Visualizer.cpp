@@ -7,7 +7,7 @@ namespace Visualizer {
 
 void DrawTrackpadsBox(const LiveTelemetry& tel, const ProfileSettings& prof, bool isGame, const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 16));
-    ImGui::BeginChild("VizTrackpads", ImVec2(0, 0), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+    ImGui::BeginChild("VizTrackpads", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
     ImDrawList* dl = ImGui::GetWindowDrawList();
 
     ImGui::TextDisabled("%s", tr.liveTestTitle);
@@ -44,7 +44,7 @@ void DrawTrackpadsBox(const LiveTelemetry& tel, const ProfileSettings& prof, boo
 }
 void DrawSticksBox(const LiveTelemetry& tel, const ProfileSettings& prof, const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 16));
-    ImGui::BeginChild("VizSticks", ImVec2(0, 0), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+    ImGui::BeginChild("VizSticks", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
     ImDrawList* dl = ImGui::GetWindowDrawList();
 
     ImGui::TextDisabled("%s", tr.liveTestTitle);
@@ -87,7 +87,7 @@ void DrawSticksBox(const LiveTelemetry& tel, const ProfileSettings& prof, const 
 
 void DrawTriggersBox(const LiveTelemetry& tel, const ProfileSettings& prof, const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 16));
-    ImGui::BeginChild("VizTriggers", ImVec2(0, 0), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+    ImGui::BeginChild("VizTriggers", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
     ImDrawList* dl = ImGui::GetWindowDrawList();
 
     ImGui::TextDisabled("%s", tr.liveTestTitle);
@@ -119,7 +119,7 @@ void DrawTriggersBox(const LiveTelemetry& tel, const ProfileSettings& prof, cons
 
 void DrawGyroBox(const LiveTelemetry& tel, const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 16));
-    ImGui::BeginChild("VizGyro", ImVec2(0, 0), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+    ImGui::BeginChild("VizGyro", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
     ImDrawList* dl = ImGui::GetWindowDrawList();
 
     ImGui::TextDisabled("%s", tr.liveTestTitle);
