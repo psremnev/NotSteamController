@@ -9,9 +9,17 @@
 
 #include <SDL3/SDL.h>
 #include <d3d11.h>
+#include <dwmapi.h>
 #include <shellapi.h>
 #include <chrono>
 #include <string>
+
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+#ifndef DWMWA_CAPTION_COLOR
+#define DWMWA_CAPTION_COLOR 35
+#endif
 
 #define WM_TRAYICON (WM_USER + 1)
 #define ID_TRAY_SHOW 1001
@@ -27,6 +35,13 @@ static bool g_appRunning = true;
 static AppLanguage g_currentLang = AppLanguage::Russian;
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+void ApplyDarkTitleBar(HWND hwnd) {
+    BOOL useDark = TRUE;
+    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &useDark, sizeof(useDark));
+    COLORREF captionColor = RGB(15, 20, 28); // #0F141C в тон фона окна
+    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &captionColor, sizeof(captionColor));
+}
 
 void ApplySteamInputTheme() {
     ImGuiStyle& style = ImGui::GetStyle();
@@ -127,8 +142,8 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_GETMINMAXINFO: {
             auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
-            mmi->ptMinTrackSize.x = 960; // Минимальная ширина 16:9
-            mmi->ptMinTrackSize.y = 540; // Минимальная высота 16:9
+            mmi->ptMinTrackSize.x = 980;
+            mmi->ptMinTrackSize.y = 640;
             return 0;
         }
         case WM_SIZE:
@@ -171,7 +186,6 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     return DefWindowProcW(hWnd, msg, wParam, lParam);
 }
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
-    // Включаем нативный драйвер Steam Controller в SDL3 (отключает Lizard Mode)
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM, "1");
@@ -187,11 +201,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, hInstance, g_appIcon, nullptr, nullptr, nullptr, AppInfo::WndClass, g_appIcon };
     RegisterClassExW(&wc);
 
-    // Прямоугольное окно 16:9 (1120x630) с возможностью растягивания (WS_OVERLAPPEDWINDOW)
     HWND hwnd = CreateWindowW(wc.lpszClassName, AppInfo::NameW,
         WS_OVERLAPPEDWINDOW,
-        80, 60, 1120, 630, nullptr, nullptr, wc.hInstance, nullptr);
+        80, 50, 1140, 740, nullptr, nullptr, wc.hInstance, nullptr);
 
+    ApplyDarkTitleBar(hwnd);
     SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_appIcon));
     SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(g_appIcon));
 
@@ -222,6 +236,25 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     processor.InitViGEm();
 
     SDL_Gamepad* activeGamepad = nullptr;
+    auto tryAttachExistingGamepad = [&]() {
+        if (activeGamepad) return;
+        int count = 0;
+        SDL_JoystickID* ids = SDL_GetGamepads(&count);
+        if (ids) {
+            if (count > 0) {
+                activeGamepad = SDL_OpenGamepad(ids[0]);
+                if (activeGamepad) {
+                    processor.EnableValveFullMode();
+                    if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
+                        SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
+                    }
+                }
+            }
+            SDL_free(ids);
+        }
+    };
+    tryAttachExistingGamepad();
+
     auto lastTime = std::chrono::steady_clock::now();
     float hidKeepAliveTimer = 0.0f;
     bool needSave = false;
@@ -257,11 +290,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         float dt = std::chrono::duration<float>(now - lastTime).count();
         lastTime = now;
 
-        // Поддерживаем полный режим Valve (защита от возврата в Lizard Mode по BT)
         hidKeepAliveTimer += dt;
-        if (hidKeepAliveTimer >= 2.5f) {
+        if (hidKeepAliveTimer >= 2.0f) {
             hidKeepAliveTimer = 0.0f;
-            if (activeGamepad) processor.EnableValveFullMode();
+            if (!activeGamepad) tryAttachExistingGamepad();
+            else processor.EnableValveFullMode();
         }
 
         if (activeGamepad) {
@@ -279,13 +312,20 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             ImGui::SetNextWindowSize(io.DisplaySize);
             ImGui::Begin("MainPanel", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
 
-            // 1. ВЕРХНЯЯ ШАПКА СТАТУСА И ЯЗЫКА (С ВНУТРЕННИМИ ОТСТУПАМИ)
+            // 1. ВЕРХНЯЯ ШАПКА СТАТУСА И ЯЗЫКА (БЕЗ СКРОЛЛА, С БЕЙДЖЕМ АКТИВНОСТИ)
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-            ImGui::BeginChild("TopStatusBar", ImVec2(0, 88), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::BeginChild("TopStatusBar", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             {
                 ImGui::BeginGroup();
-                ImGui::TextColored(activeGamepad ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(1.0f, 0.40f, 0.40f, 1.0f),
-                    "● %s %s", tr.controllerLabel, activeGamepad ? SDL_GetGamepadName(activeGamepad) : tr.controllerDisconnected);
+                ImGui::Text("%s %s", tr.controllerLabel, activeGamepad ? SDL_GetGamepadName(activeGamepad) : tr.controllerDisconnected);
+                ImGui::SameLine();
+
+                // Бейдж АКТИВЕН / НЕ АКТИВЕН
+                ImGui::PushStyleColor(ImGuiCol_Button, activeGamepad ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, activeGamepad ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, activeGamepad ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
+                ImGui::SmallButton(activeGamepad ? tr.statusActiveBadge : tr.statusInactiveBadge);
+                ImGui::PopStyleColor(3);
 
                 const char* drvText = tr.driverWaiting;
                 switch (processor.GetDriverStatus()) {
@@ -318,9 +358,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
             ImGui::Spacing();
 
-            // 2. КАРТОЧКА ВЫБОРА ПРОФИЛЯ (С ВНУТРЕННИМИ ОТСТУПАМИ)
+            // 2. КАРТОЧКА ВЫБОРА ПРОФИЛЯ (АВТОВЫСОТА БЕЗ СКРОЛЛА)
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-            ImGui::BeginChild("ProfileSelectorBox", ImVec2(0, 124), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::BeginChild("ProfileSelectorBox", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             {
                 ImGui::TextDisabled("%s", tr.profileHeader);
                 ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - 180.0f);
@@ -355,7 +395,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
             ImGui::Spacing();
 
-            // 3. ВКЛАДКИ НАСТРОЕК + РАЗДЕЛЬНЫЕ ВИЗУАЛИЗАТОРЫ
+            // 3. ВКЛАДКИ НАСТРОЕК + ВИЗУАЛИЗАТОРЫ + ДИАГНОСТИКА
             SettingsTabs::Render(processor, activeGamepad != nullptr, tr, needSave);
 
             if (needSave && !ImGui::IsAnyItemActive()) {
