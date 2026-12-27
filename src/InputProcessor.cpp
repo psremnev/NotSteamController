@@ -286,6 +286,16 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &telemetry.leftPadTouch, &telemetry.leftPadX, &telemetry.leftPadY, &lp);
     SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &telemetry.rightPadTouch, &telemetry.rightPadX, &telemetry.rightPadY, &rp);
 
+    // Ёмкостные датчики стиков в SDL3 (тачпады 2 и 3)
+    telemetry.leftStickTouch = false;
+    telemetry.rightStickTouch = false;
+    int numPads = SDL_GetNumGamepadTouchpads(gamepad);
+    if (numPads >= 4) {
+        float dummy = 0.0f;
+        SDL_GetGamepadTouchpadFinger(gamepad, 2, 0, &telemetry.leftStickTouch, &dummy, &dummy, &dummy);
+        SDL_GetGamepadTouchpadFinger(gamepad, 3, 0, &telemetry.rightStickTouch, &dummy, &dummy, &dummy);
+    }
+
     float gyro[3] = {0.0f, 0.0f, 0.0f};
     if (SDL_GetGamepadSensorData(gamepad, SDL_SENSOR_GYRO, gyro, 3)) {
         telemetry.gyroPitch = gyro[0];
@@ -293,42 +303,19 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         telemetry.gyroRoll  = gyro[2];
     }
 
-    telemetry.leftStickTouch = false;
-    telemetry.rightStickTouch = false;
-    telemetry.activeRawExtraButtons.clear();
-
     bool anyUserActivity = telemetry.leftPadTouch || telemetry.rightPadTouch ||
+                           telemetry.leftStickTouch || telemetry.rightStickTouch ||
                            telemetry.leftTrigger > 0.1f || telemetry.rightTrigger > 0.1f ||
                            std::hypot(telemetry.leftStickX, telemetry.leftStickY) > 0.15f ||
                            std::hypot(telemetry.rightStickX, telemetry.rightStickY) > 0.15f;
 
-    SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
-    if (joy) {
-        int totalButtons = SDL_GetNumJoystickButtons(joy);
-        bool anyPaddle =
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1) ||
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1) ||
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2) ||
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2);
-
-        for (int i = 0; i < totalButtons; ++i) {
-            if (SDL_GetJoystickButton(joy, i)) {
-                anyUserActivity = true;
-                for (int i = 0; i < totalButtons; ++i) {
-                    if (SDL_GetJoystickButton(joy, i)) {
-                        anyUserActivity = true;
-                        telemetry.activeRawExtraButtons.push_back(i);
-                    }
-                }
-                if (i >= 16 && !telemetry.leftPadTouch && !telemetry.rightPadTouch && !anyPaddle) {
-                    if (!telemetry.rightStickTouch) telemetry.rightStickTouch = true;
-                    else telemetry.leftStickTouch = true;
-                }
-            }
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b) {
+        if (SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(b))) {
+            anyUserActivity = true;
+            break;
         }
     }
 
-    // Обновляем статус гироскопа в каждом кадре (чтобы визуализатор всегда отражал смену режима)
     telemetry.gyroActive = CheckGyroTrigger(gamepad, telemetry.rightPadTouch);
 
     if (anyUserActivity) {
