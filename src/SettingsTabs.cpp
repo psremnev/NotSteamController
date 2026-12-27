@@ -52,6 +52,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::Spacing();
         if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
         if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
+        if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
 
         ImGui::Spacing();
         ImGui::Text("%s", tr.autoSleepLabel);
@@ -264,7 +265,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 7. ДИАГНОСТИКА
-    if (ImGui::BeginTabItem(tr.tabDiagnostics)) {
+    if (processor.config.showDiagnosticsTab && ImGui::BeginTabItem(tr.tabDiagnostics)) {
         DiagnosticsTab::Render(tr);
         ImGui::EndTabItem();
     }
