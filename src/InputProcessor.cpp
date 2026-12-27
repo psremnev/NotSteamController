@@ -54,20 +54,20 @@ void InputProcessor::EnableValveFullMode() { ValveHid::EnableFullMode(); }
 
 void InputProcessor::SwitchControllerToBluetooth() {
     if (config.soundFeedback) {
-        ValveHid::PlayControllerTone(784, 70);  // G5
+        ValveHid::PlayControllerTone(currentGamepad_, 784, 70);
         Sleep(75);
-        ValveHid::PlayControllerTone(1046, 90); // C6
+        ValveHid::PlayControllerTone(currentGamepad_, 1046, 90);
     }
-    ValveHid::SwitchToBluetooth();
+    ValveHid::SwitchToBluetooth(currentGamepad_);
 }
 
 void InputProcessor::PowerOffController() {
     if (config.soundFeedback) {
-        ValveHid::PlayControllerTone(784, 70);  // G5
+        ValveHid::PlayControllerTone(currentGamepad_, 784, 70);
         Sleep(75);
-        ValveHid::PlayControllerTone(523, 120); // C5 (нисходящий сигнал выключения)
+        ValveHid::PlayControllerTone(currentGamepad_, 523, 120);
     }
-    ValveHid::PowerOffController();
+    ValveHid::PowerOffController(currentGamepad_);
 }
 
 void InputProcessor::ResetIdleTimer() { lastActivityTime_ = std::chrono::steady_clock::now(); }
@@ -81,18 +81,18 @@ void InputProcessor::SetMode(AppMode mode) {
     if (config.soundFeedback) {
         if (config.currentMode == AppMode::Desktop) {
             // Мягкий двойной сигнал вниз (Рабочий стол)
-            ValveHid::PlayControllerTone(660, 60);
+            ValveHid::PlayControllerTone(currentGamepad_, 660, 60);
             Sleep(65);
-            ValveHid::PlayControllerTone(523, 80);
+            ValveHid::PlayControllerTone(currentGamepad_, 523, 80);
         } else {
             // Бодрый двойной сигнал вверх (Игровой режим)
-            ValveHid::PlayControllerTone(523, 60);
+            ValveHid::PlayControllerTone(currentGamepad_, 523, 60);
             Sleep(65);
-            ValveHid::PlayControllerTone(784, 85);
+            ValveHid::PlayControllerTone(currentGamepad_, 784, 85);
         }
     } else if (config.enableTrackpadHaptics) {
-        ValveHid::TriggerHaptic(0, 500, 1200, 2);
-        ValveHid::TriggerHaptic(1, 500, 1200, 2);
+        ValveHid::TriggerHaptic(currentGamepad_, 0, 500, 1200, 2);
+        ValveHid::TriggerHaptic(currentGamepad_, 1, 500, 1200, 2);
     }
 
     if (config.currentMode == AppMode::Desktop && vigemConnected_) {
@@ -358,7 +358,7 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
                 hapticAccumLeft_ += std::abs(deltaY);
                 if (config.enableTrackpadHaptics && hapticAccumLeft_ >= 0.045f) {
                     hapticAccumLeft_ = 0.0f;
-                    ValveHid::TriggerHaptic(1, 260, 900, 1);
+                    ValveHid::TriggerHaptic(gamepad, 1, 260, 900, 1);
                 }
             }
         } else {
@@ -387,7 +387,7 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
                 hapticAccumRight_ += dist;
                 if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.035f) {
                     hapticAccumRight_ = 0.0f;
-                    ValveHid::TriggerHaptic(0, 220, 800, 1);
+                    ValveHid::TriggerHaptic(gamepad, 0, 220, 800, 1);
                 }
             }
             prevRightX_ = smoothRightX_;
