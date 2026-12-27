@@ -82,6 +82,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     d3d11
     dxgi
     d3dcompiler
+    dwmapi
     setupapi
     winmm
 )
