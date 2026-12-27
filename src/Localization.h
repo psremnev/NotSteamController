@@ -68,9 +68,6 @@ struct LangStrings {
     const char* gyroStatusActive;
     const char* gyroStatusIdle;
     const char* gyroInvertY;
-    const char* rightStickCapIndex;
-    const char* activeRawButtons;
-    const char* rememberFirstBtn;
     const char* gyroMouseSens;
     const char* gyroStickSens;
     const char* gameDeadzone;
@@ -156,9 +153,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "АКТИВЕН",
         "Ожидание активации",
         "Инвертировать вертикальную ось (Y)",
-        "Индекс датчика правого стика",
-        "Нажатые сырые кнопки:",
-        "Запомнить",
         "Чувствительность гиро-мыши (Рабочий стол)",
         "Чувствительность гиро-стика (Игровой режим)",
         "Компенсация мёртвой зоны в играх",
@@ -251,9 +245,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "ACTIVE",
         "Idle (waiting for trigger)",
         "Invert Vertical Axis (Y)",
-        "Right Stick Capacitive Button Index",
-        "Pressed raw buttons:",
-        "Bind",
         "Gyro-Mouse Sensitivity (Desktop)",
         "Gyro-Stick Sensitivity (Game Mode)",
         "In-Game Stick Deadzone Compensation",
