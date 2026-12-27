@@ -6,7 +6,7 @@
 
 namespace DiagnosticsTab {
 
-void Render(const LangStrings& tr) {
+void Render(const InputProcessor& processor, const LangStrings& tr) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
     ImGui::BeginChild("DiagScroll", ImVec2(0, 0), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
 
