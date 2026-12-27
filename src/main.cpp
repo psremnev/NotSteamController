@@ -321,6 +321,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         if (activeGamepad) {
             processor.ProcessFrame(activeGamepad, dt);
+            if (processor.toggleOverlayRequested) {
+                processor.toggleOverlayRequested = false;
+                if (IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                    ShowWindow(hwnd, SW_HIDE); // Сворачиваем обратно в игру
+                } else {
+                    ShowWindow(hwnd, SW_RESTORE);
+                    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                    SetForegroundWindow(hwnd);
+                    SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                }
+            }
         }
 
         if (IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
