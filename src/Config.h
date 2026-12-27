@@ -19,9 +19,9 @@ enum class ChordAction : int {
 };
 
 struct ProfileSettings {
-    // Трекпады
-    float rightPadSens = 1800.0f;
-    float leftPadSens = 1400.0f;
+     // Трекпады (1200 по умолчанию для обоих режимов)
+    float rightPadSens = 1200.0f;
+    float leftPadSens = 1200.0f;
     float leftPadDeadzone = 0.35f;
 
     // Стики
@@ -41,8 +41,8 @@ struct ProfileSettings {
     bool invertGyroY = false;
 
     void ResetTrackpads(bool isGame) {
-        rightPadSens = isGame ? 45000.0f : 1800.0f;
-        leftPadSens = 1400.0f;
+        rightPadSens = isGame ? 45000.0f : 1200.0f;
+        leftPadSens = 1200.0f;
         leftPadDeadzone = 0.35f;
     }
     void ResetSticks() { leftStickDeadzone = 0.10f; rightStickDeadzone = 0.10f; stickSensitivity = 1.00f; }
