@@ -266,7 +266,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     // 7. ДИАГНОСТИКА
     if (processor.config.showDiagnosticsTab && ImGui::BeginTabItem(tr.tabDiagnostics)) {
-        DiagnosticsTab::Render(tr);
+        DiagnosticsTab::Render(processor, tr);
         ImGui::EndTabItem();
     }
 
