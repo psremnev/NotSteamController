@@ -28,6 +28,7 @@ void AppConfig::Save(const std::string& path) const {
     out << "enableTrackpadHaptics=" << (enableTrackpadHaptics ? 1 : 0) << "\n";
     out << "enableSteamChords=" << (enableSteamChords ? 1 : 0) << "\n";
     out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
+    out << "showDiagnosticsTab=" << (showDiagnosticsTab ? 1 : 0) << "\n";
 
     writeProfile("desk_", desktop);
     writeProfile("game_", game);
@@ -93,6 +94,7 @@ void AppConfig::Load(const std::string& path) {
             else if (key == "chordSteamDRight") chordSteamDRight = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordLongPress") chordLongPress = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamB") chordSteamB = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "showDiagnosticsTab") showDiagnosticsTab = (std::stoi(val) != 0);
         } catch (...) {}
     }
 }
