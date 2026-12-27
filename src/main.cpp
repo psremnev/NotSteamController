@@ -1,4 +1,5 @@
 #include "AppInfo.h"
+#include "AppIcon.h"
 #include "Localization.h"
 #include "InputProcessor.h"
 #include "imgui.h"
@@ -20,10 +21,47 @@ static ID3D11DeviceContext* g_pd3dDeviceContext = nullptr;
 static IDXGISwapChain* g_pSwapChain = nullptr;
 static ID3D11RenderTargetView* g_mainRenderTargetView = nullptr;
 static NOTIFYICONDATAW g_nid{};
+static HICON g_appIcon = nullptr;
 static bool g_appRunning = true;
 static AppLanguage g_currentLang = AppLanguage::Russian;
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+void ApplyModernTheme() {
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.WindowPadding     = ImVec2(20, 18);
+    style.FramePadding      = ImVec2(12, 8);
+    style.ItemSpacing       = ImVec2(12, 12);
+    style.ItemInnerSpacing  = ImVec2(8, 6);
+    style.WindowRounding    = 0.0f;
+    style.ChildRounding     = 10.0f;
+    style.FrameRounding     = 7.0f;
+    style.GrabRounding      = 6.0f;
+    style.TabRounding       = 7.0f;
+    style.ScrollbarRounding = 8.0f;
+    style.FrameBorderSize   = 1.0f;
+
+    ImVec4* colors = style.Colors;
+    colors[ImGuiCol_WindowBg]             = ImVec4(0.08f, 0.09f, 0.11f, 1.00f);
+    colors[ImGuiCol_ChildBg]              = ImVec4(0.11f, 0.13f, 0.16f, 1.00f);
+    colors[ImGuiCol_Border]               = ImVec4(0.20f, 0.24f, 0.30f, 0.65f);
+    colors[ImGuiCol_FrameBg]              = ImVec4(0.14f, 0.17f, 0.22f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered]       = ImVec4(0.18f, 0.22f, 0.29f, 1.00f);
+    colors[ImGuiCol_FrameBgActive]        = ImVec4(0.22f, 0.27f, 0.35f, 1.00f);
+    colors[ImGuiCol_Tab]                  = ImVec4(0.13f, 0.15f, 0.19f, 1.00f);
+    colors[ImGuiCol_TabHovered]           = ImVec4(0.22f, 0.45f, 0.72f, 1.00f);
+    colors[ImGuiCol_TabActive]            = ImVec4(0.18f, 0.52f, 0.85f, 1.00f);
+    colors[ImGuiCol_SliderGrab]           = ImVec4(0.22f, 0.65f, 0.98f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive]     = ImVec4(0.35f, 0.75f, 1.00f, 1.00f);
+    colors[ImGuiCol_CheckMark]            = ImVec4(0.22f, 0.65f, 0.98f, 1.00f);
+    colors[ImGuiCol_Button]               = ImVec4(0.16f, 0.20f, 0.26f, 1.00f);
+    colors[ImGuiCol_ButtonHovered]        = ImVec4(0.22f, 0.28f, 0.37f, 1.00f);
+    colors[ImGuiCol_ButtonActive]         = ImVec4(0.18f, 0.52f, 0.85f, 1.00f);
+    colors[ImGuiCol_Header]               = ImVec4(0.18f, 0.52f, 0.85f, 0.80f);
+    colors[ImGuiCol_HeaderHovered]        = ImVec4(0.22f, 0.58f, 0.92f, 0.90f);
+    colors[ImGuiCol_Text]                 = ImVec4(0.94f, 0.96f, 0.98f, 1.00f);
+    colors[ImGuiCol_TextDisabled]         = ImVec4(0.55f, 0.60f, 0.68f, 1.00f);
+}
 
 void CreateRenderTarget() {
     ID3D11Texture2D* pBackBuffer = nullptr;
@@ -69,13 +107,13 @@ void CleanupDeviceD3D() {
     if (g_pd3dDevice) { g_pd3dDevice->Release(); g_pd3dDevice = nullptr; }
 }
 
-void InitTrayIcon(HWND hWnd) {
+void InitTrayIcon(HWND hWnd, HICON icon) {
     g_nid.cbSize = sizeof(NOTIFYICONDATAW);
     g_nid.hWnd = hWnd;
     g_nid.uID = 1;
     g_nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     g_nid.uCallbackMessage = WM_TRAYICON;
-    g_nid.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    g_nid.hIcon = icon;
     wcscpy_s(g_nid.szTip, AppInfo::NameW);
     Shell_NotifyIconW(NIM_ADD, &g_nid);
 }
@@ -132,11 +170,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         return 1;
     }
 
-    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, hInstance, nullptr, nullptr, nullptr, nullptr, AppInfo::WndClass, nullptr };
+    g_appIcon = CreateControllerAppIcon(32);
+
+    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, hInstance, g_appIcon, nullptr, nullptr, nullptr, AppInfo::WndClass, g_appIcon };
     RegisterClassExW(&wc);
+
     HWND hwnd = CreateWindowW(wc.lpszClassName, AppInfo::NameW,
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
-        100, 100, 560, 650, nullptr, nullptr, wc.hInstance, nullptr);
+        120, 90, 740, 680, nullptr, nullptr, wc.hInstance, nullptr);
+
+    SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_appIcon));
+    SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(g_appIcon));
 
     if (!CreateDeviceD3D(hwnd)) {
         CleanupDeviceD3D();
@@ -144,7 +188,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         return 1;
     }
 
-    InitTrayIcon(hwnd);
+    InitTrayIcon(hwnd, g_appIcon);
     ShowWindow(hwnd, SW_SHOWDEFAULT);
     UpdateWindow(hwnd);
 
@@ -152,13 +196,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
-    io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", 18.0f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
 
-    ImGui::StyleColorsDark();
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowRounding = 8.0f;
-    style.FrameRounding = 5.0f;
-    style.GrabRounding = 4.0f;
+    ImFont* mainFont = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", 20.0f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
+    ImFont* boldFont = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeuib.ttf", 21.0f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
+    if (!boldFont) boldFont = mainFont;
+
+    ApplyModernTheme();
 
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
@@ -170,6 +213,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
     SDL_Gamepad* activeGamepad = nullptr;
     auto lastTime = std::chrono::steady_clock::now();
+    bool needSave = false;
 
     while (g_appRunning) {
         MSG msg;
@@ -209,110 +253,239 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             ImGui_ImplDX11_NewFrame();
             ImGui_ImplWin32_NewFrame();
             ImGui::NewFrame();
-
-            ImGui::SetNextWindowPos(ImVec2(0, 0));
+                        ImGui::SetNextWindowPos(ImVec2(0, 0));
             ImGui::SetNextWindowSize(io.DisplaySize);
             ImGui::Begin("MainPanel", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
 
-            // Переключатель языка вверху окна
-            ImGui::Text("%s", tr.languageLabel);
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(160.0f);
-            const char* langNames[2] = { "Русский", "English" };
-            int langIdx = static_cast<int>(processor.config.language);
-            if (ImGui::Combo("##LangCombo", &langIdx, langNames, 2)) {
-                processor.config.language = static_cast<AppLanguage>(langIdx);
-                g_currentLang = processor.config.language;
-            }
+            // ==========================================
+            // ВЕРХНЯЯ ПАНЕЛЬ СТАТУСА И ЯЗЫКА
+            // ==========================================
+            ImGui::BeginChild("TopStatusBar", ImVec2(0, 74), true);
+            {
+                ImGui::BeginGroup();
+                ImGui::TextColored(activeGamepad ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(1.0f, 0.40f, 0.40f, 1.0f),
+                    "● %s %s", tr.controllerLabel, activeGamepad ? SDL_GetGamepadName(activeGamepad) : tr.controllerDisconnected);
 
-            ImGui::Separator();
-            ImGui::Spacing();
-
-            // Статус контроллера и драйвера
-            ImGui::TextColored(activeGamepad ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f) : ImVec4(1.0f, 0.4f, 0.4f, 1.0f),
-                "%s %s", tr.controllerLabel, activeGamepad ? SDL_GetGamepadName(activeGamepad) : tr.controllerDisconnected);
-
-            const char* drvText = tr.driverWaiting;
-            switch (processor.GetDriverStatus()) {
-                case DriverStatus::ErrorAlloc: drvText = tr.driverErrorAlloc; break;
-                case DriverStatus::NotFound:   drvText = tr.driverNotFound; break;
-                case DriverStatus::ErrorXbox:  drvText = tr.driverErrorXbox; break;
-                case DriverStatus::Ready:      drvText = tr.driverReady; break;
-                default: break;
-            }
-            ImGui::TextColored(processor.IsViGEmConnected() ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f) : ImVec4(1.0f, 0.4f, 0.4f, 1.0f),
-                "%s %s", tr.driverLabel, drvText);
-
-            ImGui::Separator();
-            ImGui::Spacing();
-
-            // Режим работы
-            ImGui::Text("%s", tr.modeHeader);
-            int modeIdx = static_cast<int>(processor.config.currentMode);
-            if (ImGui::RadioButton(tr.modeDesktop, &modeIdx, 0)) processor.SetMode(AppMode::Desktop);
-            if (ImGui::RadioButton(tr.modeGame, &modeIdx, 1))    processor.SetMode(AppMode::Game);
-
-            ImGui::Spacing();
-            ImGui::Separator();
-            ImGui::Spacing();
-
-             // Настройки гироскопа
-            ImGui::Text("%s", tr.gyroActivationLabel);
-            int gyroIdx = static_cast<int>(processor.config.gyroActivation);
-            if (ImGui::Combo("##GyroAct", &gyroIdx, tr.gyroActOptions, 5)) {
-                processor.config.gyroActivation = static_cast<GyroActivationMode>(gyroIdx);
-            }
-
-            ImGui::Text("%s", tr.gyroStatusLabel);
-            ImGui::SameLine();
-            ImGui::TextColored(processor.isGyroCurrentlyActive ? ImVec4(0.2f, 1.0f, 0.3f, 1.0f) : ImVec4(0.6f, 0.6f, 0.6f, 1.0f),
-                "%s", processor.isGyroCurrentlyActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
-
-            ImGui::Checkbox(tr.gyroInvertY, &processor.config.invertGyroY);
-
-            if (processor.config.gyroActivation == GyroActivationMode::RightStickTouch) {
-                ImGui::InputInt(tr.rightStickCapIndex, &processor.config.rawRightStickCapButton);
-                if (!processor.activeRawButtons.empty()) {
-                    std::string btnList;
-                    for (int b : processor.activeRawButtons) btnList += std::to_string(b) + " ";
-                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.2f, 1.0f), "%s %s", tr.activeRawButtons, btnList.c_str());
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton(tr.rememberFirstBtn)) {
-                        processor.config.rawRightStickCapButton = processor.activeRawButtons[0];
-                    }
+                const char* drvText = tr.driverWaiting;
+                switch (processor.GetDriverStatus()) {
+                    case DriverStatus::ErrorAlloc: drvText = tr.driverErrorAlloc; break;
+                    case DriverStatus::NotFound:   drvText = tr.driverNotFound; break;
+                    case DriverStatus::ErrorXbox:  drvText = tr.driverErrorXbox; break;
+                    case DriverStatus::Ready:      drvText = tr.driverReady; break;
+                    default: break;
                 }
+                ImGui::TextColored(processor.IsViGEmConnected() ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(1.0f, 0.40f, 0.40f, 1.0f),
+                    "● %s %s", tr.driverLabel, drvText);
+                ImGui::EndGroup();
+
+                ImGui::SameLine(ImGui::GetContentRegionAvail().x - 195.0f);
+                ImGui::BeginGroup();
+                ImGui::TextDisabled("%s", tr.languageLabel);
+                ImGui::SetNextItemWidth(195.0f);
+                const char* langNames[2] = { "Русский", "English" };
+                int langIdx = static_cast<int>(processor.config.language);
+                if (ImGui::Combo("##LangCombo", &langIdx, langNames, 2)) {
+                    processor.config.language = static_cast<AppLanguage>(langIdx);
+                    g_currentLang = processor.config.language;
+                    needSave = true;
+                }
+                ImGui::EndGroup();
             }
+            ImGui::EndChild();
 
             ImGui::Spacing();
-            ImGui::Separator();
-            ImGui::Spacing();
 
-            if (ImGui::CollapsingHeader(tr.desktopSettingsHeader, ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::SliderFloat(tr.trackpadMouseSens, &processor.config.trackpadMouseSens, 300.0f, 4000.0f, "%.0f");
-                ImGui::SliderFloat(tr.trackpadScrollSens, &processor.config.trackpadScrollSens, 200.0f, 3500.0f, "%.0f");
-                ImGui::SliderFloat(tr.gyroMouseSens, &processor.config.gyroMouseSens, 1.0f, 80.0f, "%.1f");
+            // ==========================================
+            // ШАПКА ВЫБОРА ПРОФИЛЯ (РАБОЧИЙ СТОЛ / ИГРОВОЙ)
+            // ==========================================
+            ImGui::TextDisabled("%s", tr.profileHeader);
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - 290.0f);
+            ImGui::TextColored(ImVec4(0.45f, 0.72f, 0.95f, 0.85f), "✓ %s", tr.autoSaveNote);
+
+            float cardWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+            bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
+
+            ImGui::PushStyleColor(ImGuiCol_Button,        isDesktop ? ImVec4(0.16f, 0.48f, 0.82f, 1.00f) : ImVec4(0.13f, 0.15f, 0.19f, 1.00f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, isDesktop ? ImVec4(0.20f, 0.54f, 0.90f, 1.00f) : ImVec4(0.18f, 0.22f, 0.28f, 1.00f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.14f, 0.42f, 0.74f, 1.00f));
+            std::string deskBtnLabel = std::string(tr.profileDesktopTitle) + "\n" + tr.profileDesktopDesc;
+            if (ImGui::Button(deskBtnLabel.c_str(), ImVec2(cardWidth, 68))) {
+                processor.SetMode(AppMode::Desktop);
             }
+            ImGui::PopStyleColor(3);
 
-            if (ImGui::CollapsingHeader(tr.gameSettingsHeader, ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::SliderFloat(tr.trackpadStickSens, &processor.config.trackpadStickSens, 10000.0f, 90000.0f, "%.0f");
-                ImGui::SliderFloat(tr.gyroStickSens, &processor.config.gyroStickSens, 1000.0f, 25000.0f, "%.0f");
-                ImGui::SliderFloat(tr.gameDeadzone, &processor.config.gameStickDeadzone, 0.0f, 0.35f, "%.2f");
-            }
-
-            ImGui::Spacing();
-            ImGui::Separator();
-            ImGui::Spacing();
-
-            if (ImGui::Button(tr.btnSave, ImVec2(200, 35)))         processor.config.Save();
             ImGui::SameLine();
-            if (ImGui::Button(tr.btnMinimizeTray, ImVec2(160, 35))) ShowWindow(hwnd, SW_HIDE);
-            ImGui::SameLine();
-            if (ImGui::Button(tr.btnExit, ImVec2(120, 35)))         g_appRunning = false;
+
+            ImGui::PushStyleColor(ImGuiCol_Button,        !isDesktop ? ImVec4(0.16f, 0.58f, 0.42f, 1.00f) : ImVec4(0.13f, 0.15f, 0.19f, 1.00f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, !isDesktop ? ImVec4(0.20f, 0.66f, 0.48f, 1.00f) : ImVec4(0.18f, 0.22f, 0.28f, 1.00f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.14f, 0.50f, 0.36f, 1.00f));
+            std::string gameBtnLabel = std::string(tr.profileGameTitle) + "\n" + tr.profileGameDesc;
+            if (ImGui::Button(gameBtnLabel.c_str(), ImVec2(cardWidth, 68))) {
+                processor.SetMode(AppMode::Game);
+            }
+            ImGui::PopStyleColor(3);
+
+            ImGui::Spacing();
+
+            // ==========================================
+            // 5 ОТДЕЛЬНЫХ ВКЛАДОК НАСТРОЕК
+            // ==========================================
+            if (ImGui::BeginTabBar("SettingsTabs", ImGuiTabBarFlags_None)) {
+
+                // 1. ОБЩИЕ
+                if (ImGui::BeginTabItem(tr.tabGeneral)) {
+                    ImGui::Spacing();
+                    if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
+
+                    ImGui::Spacing();
+                    ImGui::Separator();
+                    ImGui::Spacing();
+
+                    ImGui::BeginChild("GeneralInfoBox", ImVec2(0, 110), true);
+                    ImGui::TextWrapped("• %s", tr.hotkeyHint);
+                    ImGui::Spacing();
+                    ImGui::TextWrapped("• %s", tr.trayHint);
+                    ImGui::EndChild();
+
+                    ImGui::EndTabItem();
+                }
+
+                // 2. ТРЕКПАДЫ
+                if (ImGui::BeginTabItem(tr.tabTrackpads)) {
+                    ImGui::Spacing();
+                    ImGui::PushFont(boldFont);
+                    ImGui::TextColored(ImVec4(0.35f, 0.72f, 1.0f, 1.0f), "%s", tr.desktopSection);
+                    ImGui::PopFont();
+
+                    ImGui::Text("%s", tr.trackpadMouseSens);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##TpMouse", &processor.config.trackpadMouseSens, 300.0f, 4000.0f, "%.0f")) needSave = true;
+
+                    ImGui::Text("%s", tr.trackpadScrollSens);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##TpScroll", &processor.config.trackpadScrollSens, 200.0f, 3500.0f, "%.0f")) needSave = true;
+
+                    ImGui::Spacing();
+                    ImGui::Separator();
+                    ImGui::Spacing();
+
+                    ImGui::PushFont(boldFont);
+                    ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.60f, 1.0f), "%s", tr.gameSection);
+                    ImGui::PopFont();
+
+                    ImGui::Text("%s", tr.trackpadStickSens);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##TpStick", &processor.config.trackpadStickSens, 10000.0f, 90000.0f, "%.0f")) needSave = true;
+
+                    ImGui::Text("%s", tr.leftPadDpadDeadzone);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##TpDpadDz", &processor.config.leftPadDpadDeadzone, 0.15f, 0.65f, "%.2f")) needSave = true;
+
+                    ImGui::EndTabItem();
+                }
+
+                // 3. СТИКИ
+                if (ImGui::BeginTabItem(tr.tabSticks)) {
+                    ImGui::Spacing();
+                    ImGui::Text("%s", tr.leftStickDeadzone);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##LsDz", &processor.config.leftStickDeadzone, 0.0f, 0.40f, "%.2f")) needSave = true;
+
+                    ImGui::Spacing();
+                    ImGui::Text("%s", tr.rightStickDeadzone);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##RsDz", &processor.config.rightStickDeadzone, 0.0f, 0.40f, "%.2f")) needSave = true;
+
+                    ImGui::Spacing();
+                    ImGui::Text("%s", tr.stickSensitivity);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##StickSens", &processor.config.stickSensitivity, 0.50f, 1.50f, "%.2fx")) needSave = true;
+
+                    ImGui::EndTabItem();
+                }
+
+                // 4. ТРИГГЕРЫ
+                if (ImGui::BeginTabItem(tr.tabTriggers)) {
+                    ImGui::Spacing();
+                    ImGui::Text("%s", tr.leftTriggerThreshold);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##LtThresh", &processor.config.leftTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
+
+                    ImGui::Spacing();
+                    ImGui::Text("%s", tr.rightTriggerThreshold);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##RtThresh", &processor.config.rightTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
+
+                    ImGui::Spacing();
+                    if (ImGui::Checkbox(tr.hairTriggerMode, &processor.config.hairTriggerMode)) needSave = true;
+
+                    ImGui::EndTabItem();
+                }
+
+                // 5. ГИРОСКОП
+                if (ImGui::BeginTabItem(tr.tabGyro)) {
+                    ImGui::Spacing();
+                    ImGui::Text("%s", tr.gyroActivationLabel);
+                    ImGui::SetNextItemWidth(-1);
+                    int gyroIdx = static_cast<int>(processor.config.gyroActivation);
+                    if (ImGui::Combo("##GyroAct", &gyroIdx, tr.gyroActOptions, 5)) {
+                        processor.config.gyroActivation = static_cast<GyroActivationMode>(gyroIdx);
+                        needSave = true;
+                    }
+
+                    ImGui::Text("%s", tr.gyroStatusLabel);
+                    ImGui::SameLine();
+                    ImGui::TextColored(processor.isGyroCurrentlyActive ? ImVec4(0.25f, 0.95f, 0.45f, 1.0f) : ImVec4(0.55f, 0.60f, 0.68f, 1.0f),
+                        "● %s", processor.isGyroCurrentlyActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
+
+                    if (ImGui::Checkbox(tr.gyroInvertY, &processor.config.invertGyroY)) needSave = true;
+
+                    if (processor.config.gyroActivation == GyroActivationMode::RightStickTouch) {
+                        ImGui::SetNextItemWidth(160.0f);
+                                                if (ImGui::InputInt(tr.rightStickCapIndex, &processor.config.rawRightStickCapButton)) needSave = true;
+                        if (!processor.activeRawButtons.empty()) {
+                            std::string btnList;
+                            for (int b : processor.activeRawButtons) btnList += std::to_string(b) + " ";
+                            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f), "%s %s", tr.activeRawButtons, btnList.c_str());
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(tr.rememberFirstBtn)) {
+                                processor.config.rawRightStickCapButton = processor.activeRawButtons[0];
+                                needSave = true;
+                            }
+                        }
+                    }
+
+                    ImGui::Spacing();
+                    ImGui::Separator();
+                    ImGui::Spacing();
+
+                    ImGui::Text("%s", tr.gyroMouseSens);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##GyroMouse", &processor.config.gyroMouseSens, 1.0f, 80.0f, "%.1f")) needSave = true;
+
+                    ImGui::Text("%s", tr.gyroStickSens);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##GyroStick", &processor.config.gyroStickSens, 1000.0f, 25000.0f, "%.0f")) needSave = true;
+
+                    ImGui::Text("%s", tr.gameDeadzone);
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::SliderFloat("##GyroDz", &processor.config.gameStickDeadzone, 0.0f, 0.35f, "%.2f")) needSave = true;
+
+                    ImGui::EndTabItem();
+                }
+
+                ImGui::EndTabBar();
+            }
+
+            if (needSave && !ImGui::IsAnyItemActive()) {
+                processor.config.Save();
+                needSave = false;
+            }
 
             ImGui::End();
 
             ImGui::Render();
-            const float clear_color[4] = { 0.10f, 0.10f, 0.12f, 1.00f };
+            const float clear_color[4] = { 0.08f, 0.09f, 0.11f, 1.00f };
             g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
             g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, clear_color);
             ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
@@ -328,6 +501,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
     CleanupDeviceD3D();
+    if (g_appIcon) DestroyIcon(g_appIcon);
     DestroyWindow(hwnd);
     UnregisterClassW(wc.lpszClassName, wc.hInstance);
     SDL_Quit();
