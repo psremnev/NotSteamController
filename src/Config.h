@@ -60,7 +60,6 @@ struct AppConfig {
     float gyroStickSens = 9500.0f;
     float gameStickDeadzone = 0.12f;
     bool invertGyroY = false;
-    int rawRightStickCapButton = 18;
 
     // 6. Горячие клавиши (Аккорды кнопки Steam)
     ChordAction chordSteamY      = ChordAction::PowerOffController;
@@ -105,7 +104,6 @@ struct AppConfig {
         gyroStickSens = 9500.0f;
         gameStickDeadzone = 0.12f;
         invertGyroY = false;
-        rawRightStickCapButton = 18;
     }
 
     void ResetHotkeys() {
@@ -148,7 +146,6 @@ struct AppConfig {
         out << "gyroStickSens=" << gyroStickSens << "\n";
         out << "gameStickDeadzone=" << gameStickDeadzone << "\n";
         out << "invertGyroY=" << (invertGyroY ? 1 : 0) << "\n";
-        out << "rawRightStickCapButton=" << rawRightStickCapButton << "\n";
 
         out << "chordSteamY=" << static_cast<int>(chordSteamY) << "\n";
         out << "chordSteamX=" << static_cast<int>(chordSteamX) << "\n";
@@ -196,7 +193,6 @@ struct AppConfig {
                 else if (key == "gyroStickSens") gyroStickSens = std::stof(val);
                 else if (key == "gameStickDeadzone") gameStickDeadzone = std::stof(val);
                 else if (key == "invertGyroY") invertGyroY = (std::stoi(val) != 0);
-                else if (key == "rawRightStickCapButton") rawRightStickCapButton = std::stoi(val);
 
                 else if (key == "chordSteamY") chordSteamY = static_cast<ChordAction>(std::stoi(val));
                 else if (key == "chordSteamX") chordSteamX = static_cast<ChordAction>(std::stoi(val));
