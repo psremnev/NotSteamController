@@ -16,56 +16,107 @@ struct LangStrings {
     const char* driverErrorXbox;
     const char* driverReady;
 
-    const char* modeHeader;
-    const char* modeDesktop;
-    const char* modeGame;
+    const char* profileHeader;
+    const char* profileDesktopTitle;
+    const char* profileDesktopDesc;
+    const char* profileGameTitle;
+    const char* profileGameDesc;
+    const char* autoSaveNote;
 
+    // Вкладки
+    const char* tabGeneral;
+    const char* tabTrackpads;
+    const char* tabSticks;
+    const char* tabTriggers;
+    const char* tabGyro;
+
+    // Вкладка: Общие
+    const char* soundFeedbackLabel;
+    const char* hotkeyHint;
+    const char* trayHint;
+
+    // Вкладка: Трекпады
+    const char* desktopSection;
+    const char* trackpadMouseSens;
+    const char* trackpadScrollSens;
+    const char* gameSection;
+    const char* trackpadStickSens;
+    const char* leftPadDpadDeadzone;
+
+    // Вкладка: Стики
+    const char* leftStickDeadzone;
+    const char* rightStickDeadzone;
+    const char* stickSensitivity;
+
+    // Вкладка: Триггеры
+    const char* leftTriggerThreshold;
+    const char* rightTriggerThreshold;
+    const char* hairTriggerMode;
+
+    // Вкладка: Гироскоп
     const char* gyroActivationLabel;
     const char* gyroActOptions[5];
     const char* gyroStatusLabel;
     const char* gyroStatusActive;
     const char* gyroStatusIdle;
     const char* gyroInvertY;
-
     const char* rightStickCapIndex;
     const char* activeRawButtons;
     const char* rememberFirstBtn;
-
-    const char* desktopSettingsHeader;
-    const char* trackpadMouseSens;
-    const char* trackpadScrollSens;
     const char* gyroMouseSens;
-
-    const char* gameSettingsHeader;
-    const char* trackpadStickSens;
     const char* gyroStickSens;
     const char* gameDeadzone;
 
-    const char* btnSave;
-    const char* btnMinimizeTray;
-    const char* btnExit;
-
+    // Трей
     const wchar_t* trayOpen;
     const wchar_t* trayExit;
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
     static const LangStrings ru = {
-        "Язык / Language:",
+        "Язык:",
         "Контроллер:",
         "Не подключен",
         "Драйвер:",
-        "Ожидание инициализации...",
-        "Ошибка выделения памяти ViGEmClient",
-        "Драйвер ViGEmBus не найден! Установите ViGEmBus.",
-        "Не удалось подключить виртуальный Xbox 360",
-        "ViGEmBus активен (Xbox 360 готов)",
+        "Инициализация...",
+        "Ошибка памяти ViGEmClient",
+        "Драйвер ViGEmBus не найден!",
+        "Ошибка создания Xbox 360",
+        "ViGEmBus активен (Xbox 360)",
 
-        "Текущий режим (переключение на геймпаде: QAM или Start + Back):",
-        "Рабочий стол (Мышь + Скролл + Гиро-мышь)",
-        "Игровой режим (Xbox 360 + D-Pad + Гиро-стик)",
+        "АКТИВНЫЙ ПРОФИЛЬ УПРАВЛЕНИЯ",
+        "РАБОЧИЙ СТОЛ",
+        "Левый трекпад: Скролл | Правый: Мышь | Гиро: Мышь",
+        "ИГРОВОЙ РЕЖИМ",
+        "Левый трекпад: D-Pad | Правый: Стик | Гиро: Стик",
+        "Все изменения сохраняются автоматически",
 
-        "Активация гироскопа:",
+        "Общие",
+        "Трекпады",
+        "Стики",
+        "Триггеры",
+        "Гироскоп",
+
+        "Звуковой сигнал при смене профиля",
+        "Быстрое переключение на геймпаде: кнопка QAM или Start + Back",
+        "Закрытие окна сворачивает программу в трей. Полный выход — через значок в трее.",
+
+        "Режим рабочего стола",
+        "Скорость курсора (Правый трекпад)",
+        "Скорость прокрутки (Левый трекпад)",
+        "Игровой режим (Xbox 360)",
+        "Чувствительность правого трекпада (Стик)",
+        "Мёртвая зона крестовины (Левый трекпад)",
+
+        "Мёртвая зона левого стика",
+        "Мёртвая зона правого стика",
+        "Множитель чувствительности стиков",
+
+        "Порог срабатывания левого триггера (LT)",
+        "Порог срабатывания правого триггера (RT)",
+        "Мгновенный триггер (Hair Trigger — 100% при касании)",
+
+        "Способ активации гироскопа:",
         {
             "Касание правого стика (по умолчанию)",
             "Касание правого трекпада",
@@ -73,47 +124,63 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
             "Нажатие левого триггера (LT)",
             "Всегда включён"
         },
-        "Статус гироскопа сейчас:",
+        "Состояние гироскопа:",
         "АКТИВЕН",
-        "Ожидание триггера",
-        "Инвертировать ось Y гироскопа",
-
+        "Ожидание активации",
+        "Инвертировать вертикальную ось (Y)",
         "Индекс датчика правого стика",
-        "Сейчас нажаты сырые кнопки:",
-        "Запомнить первую",
-
-        "Настройки: Режим рабочего стола",
-        "Скорость курсора (Правый трекпад)",
-        "Скорость прокрутки (Левый трекпад)",
-        "Чувствительность гиро-мыши",
-
-        "Настройки: Игровой режим (Xbox 360)",
-        "Чувствительность правого трекпада",
-        "Чувствительность гиро-стика",
-        "Компенсация мёртвой зоны игры",
-
-        "Сохранить настройки",
-        "Свернуть в трей",
-        "Выход",
+        "Нажатые сырые кнопки:",
+        "Запомнить",
+        "Чувствительность гиро-мыши (Рабочий стол)",
+        "Чувствительность гиро-стика (Игровой режим)",
+        "Компенсация мёртвой зоны в играх",
 
         L"Открыть настройки",
         L"Выход"
     };
 
     static const LangStrings en = {
-        "Language / Язык:",
+        "Language:",
         "Controller:",
         "Disconnected",
         "Driver:",
-        "Waiting for initialization...",
-        "ViGEmClient memory allocation error",
-        "ViGEmBus driver not found! Please install ViGEmBus.",
-        "Failed to attach virtual Xbox 360 controller",
-        "ViGEmBus active (Xbox 360 ready)",
+        "Initializing...",
+        "ViGEmClient memory error",
+        "ViGEmBus driver not found!",
+        "Failed to attach Xbox 360",
+        "ViGEmBus active (Xbox 360)",
 
-        "Current Mode (toggle on gamepad: QAM or Start + Back):",
-        "Desktop Mode (Mouse + Scroll + Gyro-Mouse)",
-        "Game Mode (Xbox 360 + D-Pad + Gyro-Stick)",
+        "ACTIVE CONTROL PROFILE",
+        "DESKTOP MODE",
+        "Left Pad: Scroll | Right Pad: Mouse | Gyro: Mouse",
+        "GAME MODE",
+        "Left Pad: D-Pad | Right Pad: Stick | Gyro: Stick",
+        "All settings are saved automatically",
+
+        "General",
+        "Trackpads",
+        "Sticks",
+        "Triggers",
+        "Gyroscope",
+
+        "Beep sound on profile switch",
+        "Quick toggle on gamepad: QAM button or Start + Back",
+        "Closing the window minimizes to system tray. Use tray icon to exit.",
+
+        "Desktop Mode",
+        "Cursor Speed (Right Trackpad)",
+        "Scroll Speed (Left Trackpad)",
+        "Game Mode (Xbox 360)",
+        "Right Trackpad Sensitivity (Right Stick)",
+        "Left Trackpad D-Pad Deadzone",
+
+        "Left Stick Deadzone",
+        "Right Stick Deadzone",
+        "Stick Sensitivity Multiplier",
+
+        "Left Trigger Threshold (LT)",
+        "Right Trigger Threshold (RT)",
+        "Hair Trigger Mode (Instant 100% pull)",
 
         "Gyroscope Activation:",
         {
@@ -125,26 +192,14 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         },
         "Gyroscope Status:",
         "ACTIVE",
-        "Waiting for trigger",
-        "Invert Gyro Y-Axis",
-
+        "Idle (waiting for trigger)",
+        "Invert Vertical Axis (Y)",
         "Right Stick Capacitive Button Index",
         "Pressed raw buttons:",
-        "Bind First",
-
-        "Settings: Desktop Mode",
-        "Cursor Speed (Right Trackpad)",
-        "Scroll Speed (Left Trackpad)",
-        "Gyro-Mouse Sensitivity",
-
-        "Settings: Game Mode (Xbox 360)",
-        "Right Trackpad Sensitivity",
-        "Gyro-Stick Sensitivity",
-        "Game Stick Deadzone Compensation",
-
-        "Save Settings",
-        "Minimize to Tray",
-        "Exit",
+        "Bind",
+        "Gyro-Mouse Sensitivity (Desktop)",
+        "Gyro-Stick Sensitivity (Game Mode)",
+        "In-Game Stick Deadzone Compensation",
 
         L"Open Settings",
         L"Exit"
