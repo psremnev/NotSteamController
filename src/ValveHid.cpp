@@ -5,6 +5,7 @@
 #include <hidpi.h>
 #include <vector>
 #include <string>
+#include <algorithm>
 
 namespace ValveHid {
 
@@ -90,13 +91,63 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
     }
 }
 
-int EnableFullMode() {
+int EnableFullMode(SDL_Gamepad* gamepad) {
     RefreshPathsIfNeeded(true);
+    if (gamepad) {
+        uint8_t p81[64] = { 0x81, 0x00 };
+        uint8_t p85[64] = { 0x85, 0x00 };
+        uint8_t p87[64] = { 0x87, 0x03, 0x30, 0x18, 0x00 };
+        SDL_SendGamepadEffect(gamepad, p81, sizeof(p81));
+        SDL_SendGamepadEffect(gamepad, p85, sizeof(p85));
+        SDL_SendGamepadEffect(gamepad, p87, sizeof(p87));
+    }
     int ok = 0;
     ok += SendCustomFeatureReport(0x81, 0x00, 0, 0, 0, true);
     ok += SendCustomFeatureReport(0x85, 0x00, 0, 0, 0, true);
     ok += SendCustomFeatureReport(0x87, 0x03, 0x30, 0x18, 0x00, true);
     return ok;
+}
+
+static void SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
+    if (gamepad) {
+        uint8_t pkt[64] = { 0 };
+        pkt[0] = cmd;
+        pkt[1] = len;
+        if (payload && len > 0) {
+            std::memcpy(&pkt[2], payload, std::min<uint8_t>(len, 62));
+        }
+        SDL_SendGamepadEffect(gamepad, pkt, sizeof(pkt));
+    }
+
+    unsigned char buf65[65] = { 0 };
+    buf65[0] = 0x00;
+    buf65[1] = cmd;
+    buf65[2] = len;
+    if (payload && len > 0) {
+        std::memcpy(&buf65[3], payload, std::min<uint8_t>(len, 62));
+    }
+    SendWinHidFeature(buf65, sizeof(buf65));
+}
+
+void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
+    uint8_t payload[7] = {
+        pad,
+        static_cast<uint8_t>(amplitude & 0xFF),
+        static_cast<uint8_t>((amplitude >> 8) & 0xFF),
+        static_cast<uint8_t>(period & 0xFF),
+        static_cast<uint8_t>((period >> 8) & 0xFF),
+        static_cast<uint8_t>(count & 0xFF),
+        static_cast<uint8_t>((count >> 8) & 0xFF)
+    };
+    SendValveCommand(gamepad, 0x8F, 7, payload);
+}
+
+void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t amplitude) {
+    if (freqHz <= 0 || durationMs <= 0) return;
+    uint16_t periodUs = static_cast<uint16_t>(1000000 / freqHz);
+    uint16_t cycles   = static_cast<uint16_t>((freqHz * durationMs) / 1000);
+    TriggerHaptic(gamepad, 0, amplitude, periodUs, cycles);
+    TriggerHaptic(gamepad, 1, amplitude, periodUs, cycles);
 }
 
 void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
@@ -136,29 +187,6 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
     outRightTouch = g_lastRightCap;
 }
 
-void TriggerHaptic(uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
-    unsigned char buf65[65] = { 0 };
-    buf65[0] = 0x00;
-    buf65[1] = 0x8F;
-    buf65[2] = 0x07;
-    buf65[3] = pad;
-    buf65[4] = static_cast<uint8_t>(amplitude & 0xFF);
-    buf65[5] = static_cast<uint8_t>((amplitude >> 8) & 0xFF);
-    buf65[6] = static_cast<uint8_t>(period & 0xFF);
-    buf65[7] = static_cast<uint8_t>((period >> 8) & 0xFF);
-    buf65[8] = static_cast<uint8_t>(count & 0xFF);
-    buf65[9] = static_cast<uint8_t>((count >> 8) & 0xFF);
-    SendWinHidFeature(buf65, sizeof(buf65));
-}
-
-void PlayControllerTone(int freqHz, int durationMs, uint16_t amplitude) {
-    if (freqHz <= 0 || durationMs <= 0) return;
-    uint16_t periodUs = static_cast<uint16_t>(1000000 / freqHz);
-    uint16_t cycles   = static_cast<uint16_t>((freqHz * durationMs) / 1000);
-    TriggerHaptic(0, amplitude, periodUs, cycles);
-    TriggerHaptic(1, amplitude, periodUs, cycles);
-}
-
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
     std::vector<uint8_t> out;
     if (path.empty()) return out;
@@ -172,13 +200,13 @@ std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
     return out;
 }
 
-void SwitchToBluetooth() {
-    SendCustomFeatureReport(0xB4, 0x00, 0, 0, 0, true);
+void SwitchToBluetooth(SDL_Gamepad* gamepad) {
+    SendValveCommand(gamepad, 0xB4, 0, nullptr);
 }
 
-void PowerOffController() {
-    unsigned char buf65[65] = { 0x00, 0x9F, 0x04, 'o', 'f', 'f', '!' };
-    SendWinHidFeature(buf65, sizeof(buf65));
+void PowerOffController(SDL_Gamepad* gamepad) {
+    const uint8_t offPayload[4] = { 'o', 'f', 'f', '!' };
+    SendValveCommand(gamepad, 0x9F, 4, offPayload);
 }
 
 } // namespace ValveHid
