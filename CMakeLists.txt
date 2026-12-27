@@ -54,6 +54,7 @@ endif()
 
 add_executable(${PROJECT_NAME} WIN32
     src/main.cpp
+    src/Config.cpp
     src/AppIcon.h
     src/Localization.h
     src/InputProcessor.h
