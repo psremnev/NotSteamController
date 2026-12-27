@@ -1,5 +1,6 @@
 #include "SettingsTabs.h"
 #include "Visualizer.h"
+#include "DiagnosticsTab.h"
 #include "imgui.h"
 #include <string>
 
@@ -259,7 +260,12 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         DrawTabFooter(tr.btnResetDefaults, "ResetKeys", [&]() { processor.config.ResetHotkeys(); }, needSave);
         ImGui::EndTabItem();
     }
-
+    // 7. ДИАГНОСТИКА (HID + SDL)
+    if (ImGui::BeginTabItem(tr.tabDiagnostics)) {
+        DiagnosticsTab::Render(tr);
+        ImGui::EndTabItem();
+    }
+    
     ImGui::EndTabBar();
 }
 
