@@ -9,6 +9,9 @@ namespace ValveHid {
 
 static std::vector<std::string> g_valvePaths;
 static bool g_pathsCached = false;
+static SDL_hid_device* g_inputReadHandle = nullptr;
+static bool g_lastLeftCap = false;
+static bool g_lastRightCap = false;
 
 static void RefreshPathsIfNeeded(bool force = false) {
     if (g_pathsCached && !force) return;
@@ -76,6 +79,41 @@ int EnableFullMode() {
     ok += SendCustomFeatureReport(0x85, 0x00, 0, 0, 0, true);
     ok += SendCustomFeatureReport(0x87, 0x03, 0x30, 0x18, 0x00, true);
     return ok;
+}
+
+void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
+    if (!g_inputReadHandle) {
+        SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
+        for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
+            if (cur->usage_page == 0xFF00 || cur->interface_number == 2) {
+                g_inputReadHandle = SDL_hid_open_path(cur->path);
+                if (g_inputReadHandle) {
+                    SDL_hid_set_nonblocking(g_inputReadHandle, 1);
+                    break;
+                }
+            }
+        }
+        if (devs) SDL_hid_free_enumeration(devs);
+    }
+
+    if (g_inputReadHandle) {
+        unsigned char buf[64] = {0};
+        int n = 0;
+        // Вычитываем все свежие пакеты из очереди без ожидания (0 мс)
+        while ((n = SDL_hid_read(g_inputReadHandle, buf, sizeof(buf))) > 0) {
+            if (n >= 6) {
+                g_lastRightCap = (buf[4] & 0x10) != 0;
+                g_lastLeftCap  = (buf[5] & 0x10) != 0;
+            }
+        }
+        if (n < 0) {
+            SDL_hid_close(g_inputReadHandle);
+            g_inputReadHandle = nullptr;
+        }
+    }
+
+    outLeftTouch = g_lastLeftCap;
+    outRightTouch = g_lastRightCap;
 }
 
 void TriggerHaptic(uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
