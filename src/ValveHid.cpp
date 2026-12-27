@@ -71,6 +71,29 @@ std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
     return out;
 }
 
+void TriggerHaptic(uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
+    SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
+    for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
+        SDL_hid_device* handle = SDL_hid_open_path(cur->path);
+        if (handle) {
+            unsigned char buf65[65] = { 0 };
+            buf65[0] = 0x00;
+            buf65[1] = 0x8F; // ID_TRIGGER_HAPTIC_PULSE
+            buf65[2] = 0x07;
+            buf65[3] = pad;
+            buf65[4] = static_cast<uint8_t>(amplitude & 0xFF);
+            buf65[5] = static_cast<uint8_t>((amplitude >> 8) & 0xFF);
+            buf65[6] = static_cast<uint8_t>(period & 0xFF);
+            buf65[7] = static_cast<uint8_t>((period >> 8) & 0xFF);
+            buf65[8] = static_cast<uint8_t>(count & 0xFF);
+            buf65[9] = static_cast<uint8_t>((count >> 8) & 0xFF);
+            SDL_hid_send_feature_report(handle, buf65, sizeof(buf65));
+            SDL_hid_close(handle);
+        }
+    }
+    if (devs) SDL_hid_free_enumeration(devs);
+}
+
 void SwitchToBluetooth() {
     SendCustomFeatureReport(0xB4, 0x00, 0, 0, 0, true);
     SendCustomFeatureReport(0xB4, 0x00, 0, 0, 0, false);
