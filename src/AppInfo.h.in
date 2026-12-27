@@ -1,0 +1,8 @@
+#pragma once
+
+namespace AppInfo {
+    inline constexpr const char* NameA       = "@PROJECT_NAME@";
+    inline constexpr const wchar_t* NameW    = L"@PROJECT_NAME@";
+    inline constexpr const wchar_t* WndClass = L"@PROJECT_NAME@WndClass";
+    inline constexpr const char* Version     = "@PROJECT_VERSION@";
+}

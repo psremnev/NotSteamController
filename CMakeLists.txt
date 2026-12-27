@@ -1,0 +1,83 @@
+cmake_minimum_required(VERSION 3.20)
+
+# ЕДИНОЕ МЕСТО ДЛЯ СМЕНЫ ИМЕНИ И ВЕРСИИ ПРИЛОЖЕНИЯ
+project(NotSteamController VERSION 1.0.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Автогенерация AppInfo.h для C++ и app_info.iss для установщика
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/AppInfo.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/AppInfo.h"
+    @ONLY
+)
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/installer/app_info.iss.in"
+    "${CMAKE_CURRENT_SOURCE_DIR}/installer/app_info.iss"
+    @ONLY
+)
+
+include(FetchContent)
+set(GH_HOST "https://github.com")
+
+FetchContent_Declare(
+    SDL3
+    GIT_REPOSITORY "${GH_HOST}/libsdl-org/SDL.git"
+    GIT_TAG main
+    GIT_SHALLOW TRUE
+)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(SDL3)
+
+FetchContent_Declare(
+    ViGEmClient
+    GIT_REPOSITORY "${GH_HOST}/nefarius/ViGEmClient.git"
+    GIT_TAG master
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(ViGEmClient)
+
+FetchContent_Declare(
+    imgui
+    GIT_REPOSITORY "${GH_HOST}/ocornut/imgui.git"
+    GIT_TAG v1.91.8
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(imgui)
+
+add_executable(${PROJECT_NAME} WIN32
+    src/main.cpp
+    src/Localization.h
+    src/InputProcessor.h
+    src/InputProcessor.cpp
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp
+)
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    src
+    "${CMAKE_CURRENT_BINARY_DIR}/generated"
+    ${imgui_SOURCE_DIR}
+    ${imgui_SOURCE_DIR}/backends
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    SDL3::SDL3-static
+    ViGEmClient
+    d3d11
+    dxgi
+    d3dcompiler
+    setupapi
+    winmm
+)
+
+if(MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()

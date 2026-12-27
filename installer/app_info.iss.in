@@ -1,0 +1,3 @@
+#define MyAppName "@PROJECT_NAME@"
+#define MyAppVersion "@PROJECT_VERSION@"
+#define MyAppExeName "@PROJECT_NAME@.exe"
