@@ -1,0 +1,39 @@
+name: Build Windows App & Installer
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Executable
+        run: cmake --build build --config Release --parallel
+
+      - name: Download ViGEmBus Driver Installer
+        run: |
+          mkdir deps
+          $hostUrl = "https://github.com"
+          $driverPath = "/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe"
+          Invoke-WebRequest -Uri ($hostUrl + $driverPath) -OutFile "deps\ViGEmBus_1.22.0_x64_x86_arm64.exe"
+
+      - name: Build Setup Installer with Inno Setup
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\installer.iss
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NotSteamController-Windows
+          path: |
+            build/Release/NotSteamController.exe
+            dist/NotSteamController_Setup.exe
