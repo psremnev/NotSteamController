@@ -482,21 +482,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
                     if (ImGui::Checkbox(tr.gyroInvertY, &processor.config.invertGyroY)) needSave = true;
 
-                    if (processor.config.gyroActivation == GyroActivationMode::RightStickTouch) {
-                        ImGui::SetNextItemWidth(160.0f);
-                        if (ImGui::InputInt(tr.rightStickCapIndex, &processor.config.rawRightStickCapButton)) needSave = true;
-                        if (!processor.activeRawButtons.empty()) {
-                            std::string btnList;
-                            for (int b : processor.activeRawButtons) btnList += std::to_string(b) + " ";
-                            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f), "%s %s", tr.activeRawButtons, btnList.c_str());
-                            ImGui::SameLine();
-                            if (ImGui::SmallButton(tr.rememberFirstBtn)) {
-                                processor.config.rawRightStickCapButton = processor.activeRawButtons[0];
-                                needSave = true;
-                            }
-                        }
-                    }
-
                     ImGui::Spacing();
                     ImGui::Separator();
                     ImGui::Spacing();
