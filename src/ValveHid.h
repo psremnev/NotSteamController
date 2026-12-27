@@ -21,6 +21,7 @@ namespace ValveHid {
     // pad: 0 = правый трекпад, 1 = левый трекпад
     void TriggerHaptic(uint8_t pad, uint16_t amplitude = 300, uint16_t period = 1000, uint16_t count = 1);
     void PlayControllerTone(int freqHz, int durationMs, uint16_t amplitude = 1500);
+    void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch);
     void SwitchToBluetooth();
     void PowerOffController();
 }
