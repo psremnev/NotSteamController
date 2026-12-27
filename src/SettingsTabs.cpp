@@ -141,3 +141,126 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         DrawTabFooter(tr.btnResetDefaults, "ResetSticks", [&]() { prof.ResetSticks(); }, needSave);
         ImGui::EndTabItem();
     }
+        // 4. ТРИГГЕРЫ (Пороги слева + живые полосы LT/RT справа)
+    if (ImGui::BeginTabItem(tr.tabTriggers)) {
+        float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
+
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+        ImGui::BeginChild("TriggersLeft", ImVec2(leftW, -footerHeight), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::Text("%s", tr.leftTriggerThreshold);
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::SliderFloat("##LtThresh", &prof.leftTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
+
+        ImGui::Spacing();
+        ImGui::Text("%s", tr.rightTriggerThreshold);
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::SliderFloat("##RtThresh", &prof.rightTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
+
+        ImGui::Spacing();
+        if (ImGui::Checkbox(tr.hairTriggerMode, &prof.hairTriggerMode)) needSave = true;
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+
+        ImGui::SameLine();
+        ImGui::BeginChild("TriggersRight", ImVec2(0, -footerHeight), false);
+        Visualizer::DrawTriggersBox(processor.telemetry, prof, tr);
+        ImGui::EndChild();
+
+        DrawTabFooter(tr.btnResetDefaults, "ResetTrig", [&]() { prof.ResetTriggers(); }, needSave);
+        ImGui::EndTabItem();
+    }
+
+    // 5. ГИРОСКОП (Настройки слева + 3D-уровень гироскопа справа)
+    if (ImGui::BeginTabItem(tr.tabGyro)) {
+        float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
+
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+        ImGui::BeginChild("GyroLeft", ImVec2(leftW, -footerHeight), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::Text("%s", tr.gyroActivationLabel);
+        ImGui::SetNextItemWidth(-1);
+        int gyroIdx = static_cast<int>(prof.gyroActivation);
+        if (ImGui::Combo("##GyroAct", &gyroIdx, tr.gyroActOptions, 5)) {
+            prof.gyroActivation = static_cast<GyroActivationMode>(gyroIdx);
+            needSave = true;
+        }
+
+        ImGui::Text("%s", tr.gyroStatusLabel);
+        ImGui::SameLine();
+        ImGui::TextColored(processor.telemetry.gyroActive ? ImVec4(0.25f, 0.95f, 0.45f, 1.0f) : ImVec4(0.55f, 0.60f, 0.68f, 1.0f),
+            "● %s", processor.telemetry.gyroActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
+
+        if (ImGui::Checkbox(tr.gyroInvertY, &prof.invertGyroY)) needSave = true;
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        ImGui::Text("%s", tr.gyroSensLabel);
+        ImGui::SetNextItemWidth(-1);
+        if (isDesktop) {
+            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
+        } else {
+            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1000.0f, 25000.0f, "%.0f")) needSave = true;
+            ImGui::Spacing();
+            ImGui::Text("%s", tr.gameDeadzone);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##GyroDz", &prof.gameStickDeadzone, 0.0f, 0.35f, "%.2f")) needSave = true;
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+
+        ImGui::SameLine();
+        ImGui::BeginChild("GyroRight", ImVec2(0, -footerHeight), false);
+        Visualizer::DrawGyroBox(processor.telemetry, tr);
+        ImGui::EndChild();
+
+        DrawTabFooter(tr.btnResetDefaults, "ResetGyro", [&]() { prof.ResetGyro(!isDesktop); }, needSave);
+        ImGui::EndTabItem();
+    }
+
+    // 6. ГОРЯЧИЕ КЛАВИШИ (С увеличенными внутренними отступами + Steam + B для Bluetooth)
+    if (ImGui::BeginTabItem(tr.tabHotkeys)) {
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
+        ImGui::BeginChild("HotkeysScroll", ImVec2(0, -footerHeight), true, ImGuiWindowFlags_AlwaysUseWindowPadding);
+
+        ImGui::Text("%s", tr.hotkeysHeader);
+        ImGui::Spacing();
+
+        auto drawChordRow = [&](const char* label, const char* id, ChordAction& actionRef) {
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("%s", label);
+            ImGui::SameLine(300.0f);
+            ImGui::SetNextItemWidth(-1);
+            int actIdx = static_cast<int>(actionRef);
+            if (ImGui::Combo(id, &actIdx, tr.chordActionNames, 10)) {
+                actionRef = static_cast<ChordAction>(actIdx);
+                needSave = true;
+            }
+        };
+
+        drawChordRow(tr.comboSteamY,      "##ActY",      processor.config.chordSteamY);
+        drawChordRow(tr.comboSteamB,      "##ActB",      processor.config.chordSteamB);
+        drawChordRow(tr.comboSteamX,      "##ActX",      processor.config.chordSteamX);
+        drawChordRow(tr.comboSteamRB,     "##ActRB",     processor.config.chordSteamRB);
+        drawChordRow(tr.comboSteamLB,     "##ActLB",     processor.config.chordSteamLB);
+        drawChordRow(tr.comboSteamDUp,    "##ActDUp",    processor.config.chordSteamDUp);
+        drawChordRow(tr.comboSteamDDown,  "##ActDDown",  processor.config.chordSteamDDown);
+        drawChordRow(tr.comboSteamDRight, "##ActDRight", processor.config.chordSteamDRight);
+        drawChordRow(tr.comboLongPress,   "##ActLong",   processor.config.chordLongPress);
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+        ImGui::TextWrapped("%s", tr.hotkeysFixedHint);
+
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+
+        DrawTabFooter(tr.btnResetDefaults, "ResetKeys", [&]() { processor.config.ResetHotkeys(); }, needSave);
+        ImGui::EndTabItem();
+    }
+
+    ImGui::EndTabBar();
+}
+
+} // namespace SettingsTabs
