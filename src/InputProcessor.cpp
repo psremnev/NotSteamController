@@ -1,17 +1,33 @@
 #include "InputProcessor.h"
+#include <SDL3/SDL_hidapi.h>
 #include <cmath>
 #include <algorithm>
 
-InputProcessor::InputProcessor() = default;
+InputProcessor::InputProcessor() {
+    lastActivityTime_ = std::chrono::steady_clock::now();
+}
 
 InputProcessor::~InputProcessor() {
     if (vigemClient_) {
         if (x360Target_) {
+            vigem_target_x360_unregister_notification(x360Target_);
             vigem_target_remove(vigemClient_, x360Target_);
             vigem_target_free(x360Target_);
         }
         vigem_disconnect(vigemClient_);
         vigem_free(vigemClient_);
+    }
+}
+
+void CALLBACK InputProcessor::OnX360Notification(
+    PVIGEM_CLIENT, PVIGEM_TARGET,
+    UCHAR LargeMotor, UCHAR SmallMotor, UCHAR, LPVOID UserContext) {
+    auto* self = static_cast<InputProcessor*>(UserContext);
+    if (self && self->currentGamepad_ && self->config.enableRumble && self->config.rumbleStrength > 0.01f) {
+        float scale = self->config.rumbleStrength;
+        Uint16 lowFreq  = static_cast<Uint16>(std::clamp(LargeMotor * 257.0f * scale, 0.0f, 65535.0f));
+        Uint16 highFreq = static_cast<Uint16>(std::clamp(SmallMotor * 257.0f * scale, 0.0f, 65535.0f));
+        SDL_RumbleGamepad(self->currentGamepad_, lowFreq, highFreq, 150);
     }
 }
 
@@ -35,9 +51,40 @@ bool InputProcessor::InitViGEm() {
         return false;
     }
 
+    vigem_target_x360_register_notification(vigemClient_, x360Target_, &InputProcessor::OnX360Notification, this);
+
     vigemConnected_ = true;
     driverStatus_ = DriverStatus::Ready;
     return true;
+}
+
+void InputProcessor::ResetIdleTimer() {
+    lastActivityTime_ = std::chrono::steady_clock::now();
+}
+
+void InputProcessor::PowerOffController() {
+    if (config.soundFeedback) {
+        Beep(750, 70);
+        Beep(450, 110);
+    }
+
+    SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
+    for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
+        SDL_hid_device* handle = SDL_hid_open_path(cur->path);
+        if (handle) {
+            unsigned char buf[65] = { 0 };
+            buf[0] = 0x00;
+            buf[1] = 0x9F; // ID_TURN_OFF_CONTROLLER
+            buf[2] = 0x04;
+            buf[3] = 'o';
+            buf[4] = 'f';
+            buf[5] = 'f';
+            buf[6] = '!';
+            SDL_hid_send_feature_report(handle, buf, sizeof(buf));
+            SDL_hid_close(handle);
+        }
+    }
+    if (devs) SDL_hid_free_enumeration(devs);
 }
 
 void InputProcessor::SetMode(AppMode mode) {
@@ -59,6 +106,137 @@ void InputProcessor::SetMode(AppMode mode) {
 
 void InputProcessor::ToggleMode() {
     SetMode(config.currentMode == AppMode::Desktop ? AppMode::Game : AppMode::Desktop);
+}
+
+void InputProcessor::SendKeyCombo(WORD mod1, WORD mod2, WORD mainKey) {
+    INPUT inputs[6] = {};
+    int count = 0;
+    auto pushKey = [&](WORD vk, DWORD flags) {
+        if (vk == 0) return;
+        inputs[count].type = INPUT_KEYBOARD;
+        inputs[count].ki.wVk = vk;
+        inputs[count].ki.dwFlags = flags;
+        count++;
+    };
+    pushKey(mod1, 0);
+    pushKey(mod2, 0);
+    pushKey(mainKey, 0);
+    pushKey(mainKey, KEYEVENTF_KEYUP);
+    pushKey(mod2, KEYEVENTF_KEYUP);
+    pushKey(mod1, KEYEVENTF_KEYUP);
+    SendInput(count, inputs, sizeof(INPUT));
+}
+
+void InputProcessor::ExecuteChordAction(ChordAction action) {
+    switch (action) {
+        case ChordAction::None:
+            break;
+        case ChordAction::PowerOffController:
+            PowerOffController();
+            break;
+        case ChordAction::ToggleProfile:
+            ToggleMode();
+            break;
+        case ChordAction::OnScreenKeyboard:
+            ShellExecuteW(nullptr, L"open", L"osk.exe", nullptr, nullptr, SW_SHOW);
+            break;
+        case ChordAction::Screenshot:
+            SendKeyCombo(VK_LWIN, 0, VK_SNAPSHOT);
+            if (config.soundFeedback) Beep(1100, 60);
+            break;
+        case ChordAction::VolumeUp:
+            SendKeyCombo(0, 0, VK_VOLUME_UP);
+            break;
+        case ChordAction::VolumeDown:
+            SendKeyCombo(0, 0, VK_VOLUME_DOWN);
+            break;
+        case ChordAction::AltTab:
+            SendKeyCombo(VK_MENU, 0, VK_TAB);
+            break;
+        case ChordAction::TaskManager:
+            SendKeyCombo(VK_CONTROL, VK_SHIFT, VK_ESCAPE);
+            break;
+    }
+}
+
+bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
+    bool guide = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_GUIDE);
+    auto now = std::chrono::steady_clock::now();
+
+    if (guide && !prevGuidePressed_) {
+        guidePressStart_ = now;
+        chordUsedThisHold_ = false;
+        prevChordAction_ = false;
+    }
+
+    if (guide) {
+        ResetIdleTimer();
+
+        float heldSec = std::chrono::duration<float>(now - guidePressStart_).count();
+        if (heldSec >= 5.0f && !chordUsedThisHold_) {
+            chordUsedThisHold_ = true;
+            ExecuteChordAction(config.chordLongPress);
+            prevGuidePressed_ = guide;
+            return true;
+        }
+
+        bool btnY      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH);
+        bool btnX      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST);
+        bool btnRB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        bool btnLB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+        bool btnDUp    = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP);
+        bool btnDDown  = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+        bool btnDRight = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+
+        bool anyDiscrete = btnY || btnX || btnRB || btnLB || btnDUp || btnDDown || btnDRight;
+        if (anyDiscrete && !prevChordAction_) {
+            chordUsedThisHold_ = true;
+            if (btnY)      ExecuteChordAction(config.chordSteamY);
+            if (btnX)      ExecuteChordAction(config.chordSteamX);
+            if (btnRB)     ExecuteChordAction(config.chordSteamRB);
+            if (btnLB)     ExecuteChordAction(config.chordSteamLB);
+            if (btnDUp)    ExecuteChordAction(config.chordSteamDUp);
+            if (btnDDown)  ExecuteChordAction(config.chordSteamDDown);
+            if (btnDRight) ExecuteChordAction(config.chordSteamDRight);
+        }
+        prevChordAction_ = anyDiscrete;
+
+        // Временная мышь по правому трекпаду при зажатой кнопке Steam
+        bool rightDown = false;
+        float rx = 0.0f, ry = 0.0f, rp = 0.0f;
+        if (SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &rightDown, &rx, &ry, &rp) && rightDown) {
+            chordUsedThisHold_ = true;
+            if (prevRightTouch_) {
+                SendMouseMove((rx - prevRightX_) * config.trackpadMouseSens, (ry - prevRightY_) * config.trackpadMouseSens);
+            }
+            prevRightX_ = rx;
+            prevRightY_ = ry;
+            prevRightTouch_ = true;
+        } else {
+            prevRightTouch_ = false;
+        }
+
+        bool rtClick = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000;
+        bool ltClick = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000;
+        if (rtClick || ltClick) chordUsedThisHold_ = true;
+        SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rtClick, prevRightPadClick_);
+        SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, ltClick, prevLeftPadClick_);
+
+        prevGuidePressed_ = guide;
+        return true;
+    }
+
+    if (!guide && prevGuidePressed_ && !chordUsedThisHold_ && config.currentMode == AppMode::Game && vigemConnected_) {
+        XUSB_REPORT rep{};
+        rep.wButtons = XUSB_GAMEPAD_GUIDE;
+        vigem_target_x360_update(vigemClient_, x360Target_, rep);
+        Sleep(25);
+        rep.wButtons = 0;
+        vigem_target_x360_update(vigemClient_, x360Target_, rep);
+    }
+
+    prevGuidePressed_ = guide;
+    return false;
 }
 
 bool InputProcessor::CheckGyroTrigger(SDL_Gamepad* gamepad, bool rightPadDown) const {
@@ -130,15 +308,50 @@ void InputProcessor::SendMouseButton(DWORD downFlag, DWORD upFlag, bool isPresse
 }
 
 void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
+    currentGamepad_ = gamepad;
     activeRawButtons.clear();
+
+    bool anyUserActivity = false;
     SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
     if (joy) {
         int numButtons = SDL_GetNumJoystickButtons(joy);
         for (int i = 0; i < numButtons; ++i) {
             if (SDL_GetJoystickButton(joy, i)) {
                 activeRawButtons.push_back(i);
+                anyUserActivity = true;
             }
         }
+    }
+
+    if (std::abs(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX)) > 6000 ||
+        std::abs(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY)) > 6000 ||
+        std::abs(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX)) > 6000 ||
+        std::abs(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY)) > 6000 ||
+        SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 4000 ||
+        SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 4000) {
+        anyUserActivity = true;
+    }
+
+    bool lTouch = false, rTouch = false;
+    float dummy = 0.0f;
+    SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &lTouch, &dummy, &dummy, &dummy);
+    SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &rTouch, &dummy, &dummy, &dummy);
+    if (lTouch || rTouch) anyUserActivity = true;
+
+    if (anyUserActivity) {
+        ResetIdleTimer();
+    } else if (config.autoSleepMinutes > 0) {
+        auto idleSec = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - lastActivityTime_).count();
+        if (idleSec >= static_cast<long long>(config.autoSleepMinutes) * 60) {
+            ResetIdleTimer();
+            PowerOffController();
+            return;
+        }
+    }
+
+    if (config.enableSteamChords && HandleSteamChords(gamepad, dt)) {
+        return;
     }
 
     bool qam = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC1);
@@ -159,7 +372,6 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
 }
 
 void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
-    // 1. Левый трекпад -> Колесо прокрутки
     bool leftDown = false;
     float lx = 0.0f, ly = 0.0f, lp = 0.0f;
     if (SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &leftDown, &lx, &ly, &lp) && leftDown) {
@@ -175,7 +387,6 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     }
     leftPadTouched = leftDown;
 
-    // 2. Правый трекпад -> Указатель мыши
     bool rightDown = false;
     float rx = 0.0f, ry = 0.0f, rp = 0.0f;
     if (SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &rightDown, &rx, &ry, &rp) && rightDown) {
@@ -199,7 +410,6 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rClick, prevRightPadClick_);
     SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, lClick, prevLeftPadClick_);
 
-    // 3. Гироскоп -> Указатель мыши
     isGyroCurrentlyActive = CheckGyroTrigger(gamepad, rightDown);
     if (isGyroCurrentlyActive) {
         float gyro[3] = {0.0f, 0.0f, 0.0f};
@@ -246,7 +456,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))  report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
-    // 1. Левый трекпад -> D-Pad
     bool leftDown = false;
     float lx = 0.0f, ly = 0.0f, lp = 0.0f;
     if (SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &leftDown, &lx, &ly, &lp) && leftDown) {
@@ -261,7 +470,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     }
     leftPadTouched = leftDown;
 
-    // Триггеры с учётом порога и Hair Trigger
     auto processTrigger = [&](SDL_GamepadAxis axis, float threshold) -> BYTE {
         float val = SDL_GetGamepadAxis(gamepad, axis) / 32767.0f;
         if (val < threshold) return 0;
@@ -272,19 +480,16 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     report.bLeftTrigger  = processTrigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, config.leftTriggerThreshold);
     report.bRightTrigger = processTrigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, config.rightTriggerThreshold);
 
-    // Левый стик
     float lxIn = static_cast<float>(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX));
     float lyIn = static_cast<float>(-SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY));
     ApplyRadialDeadzone(lxIn, lyIn, config.leftStickDeadzone, config.stickSensitivity);
     report.sThumbLX = static_cast<SHORT>(std::clamp(lxIn, -32768.0f, 32767.0f));
     report.sThumbLY = static_cast<SHORT>(std::clamp(lyIn, -32768.0f, 32767.0f));
 
-    // Базовый физический правый стик
     float rxOut = static_cast<float>(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX));
     float ryOut = static_cast<float>(-SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY));
     ApplyRadialDeadzone(rxOut, ryOut, config.rightStickDeadzone, config.stickSensitivity);
 
-    // 2. Правый трекпад -> Правый стик
     bool rightDown = false;
     float rx = 0.0f, ry = 0.0f, rp = 0.0f;
     if (SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &rightDown, &rx, &ry, &rp) && rightDown) {
@@ -302,7 +507,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     }
     rightPadTouched = rightDown;
 
-    // 3. Гироскоп -> Правый стик
     isGyroCurrentlyActive = CheckGyroTrigger(gamepad, rightDown);
     if (isGyroCurrentlyActive) {
         float gyro[3] = {0.0f, 0.0f, 0.0f};
