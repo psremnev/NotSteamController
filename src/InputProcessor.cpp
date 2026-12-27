@@ -44,15 +44,16 @@ void InputProcessor::SetMode(AppMode mode) {
     if (config.currentMode == mode) return;
     config.currentMode = mode;
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
+    config.Save();
 
     if (config.currentMode == AppMode::Desktop) {
         if (vigemConnected_) {
             XUSB_REPORT emptyReport{};
             vigem_target_x360_update(vigemClient_, x360Target_, emptyReport);
         }
-        Beep(600, 80);
+        if (config.soundFeedback) Beep(600, 80);
     } else {
-        Beep(950, 80);
+        if (config.soundFeedback) Beep(950, 80);
     }
 }
 
@@ -68,8 +69,10 @@ bool InputProcessor::CheckGyroTrigger(SDL_Gamepad* gamepad, bool rightPadDown) c
             return rightPadDown;
         case GyroActivationMode::LeftBumperHold:
             return SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-        case GyroActivationMode::LeftTriggerHold:
-            return SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000;
+        case GyroActivationMode::LeftTriggerHold: {
+            float lt = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f;
+            return lt > config.leftTriggerThreshold;
+        }
         case GyroActivationMode::RightStickTouch: {
             SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
             if (joy && config.rawRightStickCapButton >= 0) {
@@ -127,7 +130,6 @@ void InputProcessor::SendMouseButton(DWORD downFlag, DWORD upFlag, bool isPresse
 }
 
 void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
-    // Считываем активные сырые кнопки для диагностики в UI
     activeRawButtons.clear();
     SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
     if (joy) {
@@ -139,7 +141,6 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         }
     }
 
-    // Переключение режимов по QAM или Start + Back
     bool qam = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC1);
     bool combo = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_START) &&
                  SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_BACK);
@@ -191,8 +192,10 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     }
     rightPadTouched = rightDown;
 
-    bool rClick = (rightDown && rp > 0.75f) || (SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000);
-    bool lClick = (leftDown && lp > 0.75f) || (SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000);
+    float rtNorm = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / 32767.0f;
+    float ltNorm = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f;
+    bool rClick = (rightDown && rp > 0.75f) || (rtNorm > config.rightTriggerThreshold);
+    bool lClick = (leftDown && lp > 0.75f) || (ltNorm > config.leftTriggerThreshold);
     SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rClick, prevRightPadClick_);
     SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, lClick, prevLeftPadClick_);
 
@@ -205,6 +208,20 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
             float dy = -gyro[0] * config.gyroMouseSens * (config.invertGyroY ? -1.0f : 1.0f);
             SendMouseMove(dx, dy);
         }
+    }
+}
+
+static void ApplyRadialDeadzone(float& x, float& y, float dz, float sens) {
+    float nx = x / 32767.0f;
+    float ny = y / 32767.0f;
+    float mag = std::hypot(nx, ny);
+    if (mag < dz) {
+        x = 0.0f;
+        y = 0.0f;
+    } else {
+        float rescaled = std::min(1.0f, ((mag - dz) / (1.0f - dz)) * sens);
+        x = (nx / mag) * rescaled * 32767.0f;
+        y = (ny / mag) * rescaled * 32767.0f;
     }
 }
 
@@ -235,24 +252,37 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &leftDown, &lx, &ly, &lp) && leftDown) {
         float nx = (lx - 0.5f) * 2.0f;
         float ny = (ly - 0.5f) * 2.0f;
-        const float deadzone = 0.35f;
+        float dz = config.leftPadDpadDeadzone;
 
-        if (ny < -deadzone) report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
-        if (ny >  deadzone) report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
-        if (nx < -deadzone) report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
-        if (nx >  deadzone) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
+        if (ny < -dz) report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
+        if (ny >  dz) report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
+        if (nx < -dz) report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
+        if (nx >  dz) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
     }
     leftPadTouched = leftDown;
 
-    report.bLeftTrigger  = static_cast<BYTE>(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >> 7);
-    report.bRightTrigger = static_cast<BYTE>(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) >> 7);
+    // Триггеры с учётом порога и Hair Trigger
+    auto processTrigger = [&](SDL_GamepadAxis axis, float threshold) -> BYTE {
+        float val = SDL_GetGamepadAxis(gamepad, axis) / 32767.0f;
+        if (val < threshold) return 0;
+        if (config.hairTriggerMode) return 255;
+        float norm = (val - threshold) / std::max(0.01f, 1.0f - threshold);
+        return static_cast<BYTE>(std::clamp(norm * 255.0f, 0.0f, 255.0f));
+    };
+    report.bLeftTrigger  = processTrigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, config.leftTriggerThreshold);
+    report.bRightTrigger = processTrigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, config.rightTriggerThreshold);
 
-    report.sThumbLX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
-    int rawLY = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
-    report.sThumbLY = static_cast<SHORT>(std::clamp(-rawLY, -32768, 32767));
+    // Левый стик
+    float lxIn = static_cast<float>(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX));
+    float lyIn = static_cast<float>(-SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY));
+    ApplyRadialDeadzone(lxIn, lyIn, config.leftStickDeadzone, config.stickSensitivity);
+    report.sThumbLX = static_cast<SHORT>(std::clamp(lxIn, -32768.0f, 32767.0f));
+    report.sThumbLY = static_cast<SHORT>(std::clamp(lyIn, -32768.0f, 32767.0f));
 
+    // Базовый физический правый стик
     float rxOut = static_cast<float>(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX));
     float ryOut = static_cast<float>(-SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY));
+    ApplyRadialDeadzone(rxOut, ryOut, config.rightStickDeadzone, config.stickSensitivity);
 
     // 2. Правый трекпад -> Правый стик
     bool rightDown = false;
