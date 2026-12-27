@@ -243,18 +243,39 @@ bool InputProcessor::CheckGyroTrigger(SDL_Gamepad* gamepad, bool rightPadDown) c
     switch (config.gyroActivation) {
         case GyroActivationMode::AlwaysOn:
             return true;
+
         case GyroActivationMode::RightTrackpadTouch:
             return rightPadDown;
+
         case GyroActivationMode::LeftBumperHold:
             return SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+
         case GyroActivationMode::LeftTriggerHold: {
             float lt = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f;
             return lt > config.leftTriggerThreshold;
         }
+
         case GyroActivationMode::RightStickTouch: {
             SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
-            if (joy && config.rawRightStickCapButton >= 0) {
-                return SDL_GetJoystickButton(joy, config.rawRightStickCapButton);
+            if (!joy) return false;
+
+            // Проверяем дополнительные датчики джойстика (индексы 16+),
+            // исключая касания трекпадов и нажатия задних лепестков
+            if (!leftPadTouched && !rightPadDown) {
+                bool anyPaddle =
+                    SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1) ||
+                    SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1) ||
+                    SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2) ||
+                    SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2);
+
+                if (!anyPaddle) {
+                    int totalButtons = SDL_GetNumJoystickButtons(joy);
+                    for (int i = 16; i < totalButtons; ++i) {
+                        if (SDL_GetJoystickButton(joy, i)) {
+                            return true;
+                        }
+                    }
+                }
             }
             return false;
         }
