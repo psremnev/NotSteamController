@@ -215,7 +215,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
         ImGui::SameLine();
         ImGui::BeginChild("GyroRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
-        Visualizer::DrawGyroBox(processor.telemetry, tr);
+        Visualizer::DrawGyroBox(processor.telemetry, prof, tr);
         ImGui::EndChild();
 
         DrawTabFooter(tr.btnResetDefaults, "ResetGyro", [&]() { prof.ResetGyro(!isDesktop); }, needSave);
