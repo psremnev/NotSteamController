@@ -19,12 +19,25 @@ jobs:
           $bmp = New-Object System.Drawing.Bitmap(64, 64)
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-          $g.Clear([System.Drawing.Color]::FromArgb(255, 24, 36, 58))
-          $padBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 56, 189, 248))
-          $g.FillEllipse($padBrush, 8, 18, 20, 20)
-          $g.FillEllipse($padBrush, 36, 18, 20, 20)
-          $centerBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
-          $g.FillEllipse($centerBrush, 28, 34, 8, 8)
+          $g.Clear([System.Drawing.Color]::Transparent)
+          $rect = New-Object System.Drawing.Rectangle(2, 2, 60, 60)
+          $bgBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+            $rect,
+            [System.Drawing.Color]::FromArgb(255, 20, 35, 62),
+            [System.Drawing.Color]::FromArgb(255, 26, 159, 255),
+            90.0
+          )
+          $g.FillEllipse($bgBrush, $rect)
+          $whitePen = New-Object System.Drawing.Pen([System.Drawing.Color]::White, 5.0)
+          $whitePen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+          $whitePen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+          $g.DrawLine($whitePen, 6, 33, 28, 42)
+          $g.DrawLine($whitePen, 28, 42, 40, 24)
+          $g.FillEllipse([System.Drawing.Brushes]::White, 21, 35, 14, 14)
+          $g.FillEllipse($bgBrush, 24, 38, 8, 8)
+          $g.FillEllipse([System.Drawing.Brushes]::White, 30, 14, 20, 20)
+          $g.FillEllipse($bgBrush, 34, 18, 12, 12)
+          $g.FillEllipse([System.Drawing.Brushes]::White, 37, 21, 6, 6)
           $g.Dispose()
           $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
           $fs = New-Object System.IO.FileStream("src\app.ico", [System.IO.FileMode]::Create)
