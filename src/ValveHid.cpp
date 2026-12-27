@@ -2,6 +2,7 @@
 #include <SDL3/SDL_hidapi.h>
 #include <Windows.h>
 #include <hidsdi.h>
+#include <hidpi.h>
 #include <vector>
 #include <string>
 
@@ -47,14 +48,31 @@ std::vector<ValveHidInterfaceInfo> EnumerateDevices() {
     return list;
 }
 
-static int SendWinHidFeature(const unsigned char* data, ULONG size) {
+static int SendWinHidFeature(const unsigned char* data65, ULONG) {
     RefreshPathsIfNeeded(false);
     int sent = 0;
     for (const auto& path : g_valvePaths) {
-        HANDLE h = CreateFileA(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (h == INVALID_HANDLE_VALUE) {
+            h = CreateFileA(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        }
         if (h != INVALID_HANDLE_VALUE) {
-            if (HidD_SetFeature(h, const_cast<unsigned char*>(data), size)) {
-                sent++;
+            PHIDP_PREPARSED_DATA preparsed = nullptr;
+            if (HidD_GetPreparsedData(h, &preparsed)) {
+                HIDP_CAPS caps{};
+                if (HidP_GetCaps(preparsed, &caps) == HIDP_STATUS_SUCCESS) {
+                    if (caps.FeatureReportByteLength == 65) {
+                        if (HidD_SetFeature(h, const_cast<unsigned char*>(data65), 65)) sent++;
+                    } else if (caps.FeatureReportByteLength == 64) {
+                        if (HidD_SetFeature(h, const_cast<unsigned char*>(data65 + 1), 64)) sent++;
+                    }
+                    if (caps.OutputReportByteLength == 65) {
+                        DWORD written = 0;
+                        WriteFile(h, data65, 65, &written, nullptr);
+                    }
+                }
+                HidD_FreePreparsedData(preparsed);
             }
             CloseHandle(h);
         }
