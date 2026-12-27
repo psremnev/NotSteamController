@@ -6,12 +6,21 @@
 #include <vector>
 #include <chrono>
 
-enum class DriverStatus {
-    Waiting,
-    ErrorAlloc,
-    NotFound,
-    ErrorXbox,
-    Ready
+enum class DriverStatus { Waiting, ErrorAlloc, NotFound, ErrorXbox, Ready };
+
+struct LiveTelemetry {
+    float leftStickX = 0.0f, leftStickY = 0.0f;
+    float rightStickX = 0.0f, rightStickY = 0.0f;
+    bool leftStickTouch = false, rightStickTouch = false;
+
+    bool leftPadTouch = false;
+    float leftPadX = 0.5f, leftPadY = 0.5f;
+    bool rightPadTouch = false;
+    float rightPadX = 0.5f, rightPadY = 0.5f;
+
+    float leftTrigger = 0.0f, rightTrigger = 0.0f;
+    float gyroPitch = 0.0f, gyroYaw = 0.0f, gyroRoll = 0.0f;
+    bool gyroActive = false;
 };
 
 class InputProcessor {
@@ -23,17 +32,16 @@ public:
     bool IsViGEmConnected() const { return vigemConnected_; }
     DriverStatus GetDriverStatus() const { return driverStatus_; }
 
+    void EnableValveFullMode();
+    void SwitchControllerToBluetooth();
+    void PowerOffController();
+
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
     void SetMode(AppMode mode);
     void ToggleMode();
-    void PowerOffController();
     void ResetIdleTimer();
 
-    bool isGyroCurrentlyActive = false;
-    bool leftPadTouched = false;
-    bool rightPadTouched = false;
-    std::vector<int> activeRawButtons;
-
+    LiveTelemetry telemetry;
     AppConfig config;
 
 private:
@@ -50,20 +58,12 @@ private:
     bool prevChordAction_ = false;
 
     bool prevLeftTouch_ = false;
-    float prevLeftX_ = 0.0f;
-    float prevLeftY_ = 0.0f;
-
+    float prevLeftX_ = 0.0f, prevLeftY_ = 0.0f;
     bool prevRightTouch_ = false;
-    float prevRightX_ = 0.0f;
-    float prevRightY_ = 0.0f;
+    float prevRightX_ = 0.0f, prevRightY_ = 0.0f;
 
-    float mouseAccumX_ = 0.0f;
-    float mouseAccumY_ = 0.0f;
-    float scrollAccumY_ = 0.0f;
-
-    bool prevLeftPadClick_ = false;
-    bool prevRightPadClick_ = false;
-    bool prevToggleCombo_ = false;
+    float mouseAccumX_ = 0.0f, mouseAccumY_ = 0.0f, scrollAccumY_ = 0.0f;
+    bool prevLeftPadClick_ = false, prevRightPadClick_ = false, prevToggleCombo_ = false;
 
     static void CALLBACK OnX360Notification(
         PVIGEM_CLIENT Client, PVIGEM_TARGET Target,
