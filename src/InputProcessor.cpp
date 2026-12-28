@@ -56,6 +56,11 @@ void InputProcessor::EnableValveFullMode() {
     }
 }
 
+void InputProcessor::ResetValveFullModeState() {
+    valveFullModeConfirmed_ = false;
+    valveRetryTimer_ = 0.0f;
+}
+
 void InputProcessor::PowerOffController() {
     if (config.soundFeedback) {
         ValveHid::PlayControllerTone(currentGamepad_, 784, 70);
@@ -271,7 +276,15 @@ void InputProcessor::SendMouseButton(DWORD downFlag, DWORD upFlag, bool isPresse
 
 void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     currentGamepad_ = gamepad;
-
+    
+    if (!valveFullModeConfirmed_) {
+            valveRetryTimer_ += dt;
+            if (valveRetryTimer_ >= 0.5f) {
+                valveRetryTimer_ = 0.0f;
+                EnableValveFullMode();
+            }
+    }
+    
     telemetry.leftStickX  = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f;
     telemetry.leftStickY  = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
     telemetry.rightStickX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.0f;
