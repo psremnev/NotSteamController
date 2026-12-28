@@ -108,7 +108,6 @@ void InputProcessor::PlayStartupChime() {
             };
             break;
         case StartupChimeType::SilentHill1Radio:
-            // Характерный пульсирующий низкий рокот карманного радио из Silent Hill 1
             chimeQueue_ = {
                 { 110, 90,  0.11f },
                 { 104, 110, 0.14f },
@@ -149,11 +148,6 @@ void InputProcessor::PlayStartupChime() {
 }
 
 void InputProcessor::PowerOffController() {
-    if (config.soundFeedback) {
-        ValveHid::PlayControllerTone(currentGamepad_, 247, 85);
-        Sleep(90);
-        ValveHid::PlayControllerTone(currentGamepad_, 165, 110);
-    }
     ValveHid::PowerOffController(currentGamepad_);
 }
 
@@ -164,15 +158,13 @@ void InputProcessor::SetMode(AppMode mode, bool silent) {
     config.Save();
 
     if (currentGamepad_ && mode == AppMode::Game) {
-         EnableValveFullMode(true);
+        EnableValveFullMode(true);
     }
 
     if (!silent) {
         showModeOsdRequested = true;
-        if (config.enableTrackpadHaptics) {
-            ValveHid::TriggerHaptic(currentGamepad_, 0, 260, 2);
-            ValveHid::TriggerHaptic(currentGamepad_, 1, 260, 2);
-        }
+        ValveHid::TriggerHaptic(currentGamepad_, 0, 260, 2);
+        ValveHid::TriggerHaptic(currentGamepad_, 1, 260, 2);
     }
 
     if (config.currentMode == AppMode::Desktop && vigemConnected_) {
@@ -277,7 +269,7 @@ void InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
 
 void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     currentGamepad_ = gamepad;
-    
+
     if (!chimeQueue_.empty()) {
         if (chimeWaitTimer_ > 0.0f) {
             chimeWaitTimer_ -= dt;
@@ -288,7 +280,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
             chimeWaitTimer_ = note.pauseAfterSec;
         }
     }
-    
+
     if (!valveFullModeConfirmed_) {
         valveRetryTimer_ += dt;
         if (valveRetryTimer_ >= 0.4f) {
@@ -310,10 +302,10 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
 
     if (activeProf.triggerHaptics && config.enableTrackpadHaptics) {
         if (leftActuated && !prevLeftTrigActuated_) {
-            ValveHid::TriggerHaptic(gamepad, 1, 240, 1); // Левый привод
+            ValveHid::TriggerHaptic(gamepad, 1, 240, 1);
         }
         if (rightActuated && !prevRightTrigActuated_) {
-            ValveHid::TriggerHaptic(gamepad, 0, 240, 1); // Правый привод
+            ValveHid::TriggerHaptic(gamepad, 0, 240, 1);
         }
     }
     prevLeftTrigActuated_  = leftActuated;
@@ -361,8 +353,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
 
     HandleSteamChords(gamepad, dt);
 
-        const auto& prof = config.ActiveProfile();
-    switch (prof.gyroActivation) {
+    switch (activeProf.gyroActivation) {
         case GyroActivationMode::RightStickTouch:
             telemetry.gyroActive = telemetry.rightStickTouch;
             break;
@@ -373,7 +364,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
             telemetry.gyroActive = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
             break;
         case GyroActivationMode::LeftTriggerHold:
-            telemetry.gyroActive = (telemetry.leftTrigger >= prof.leftTriggerThreshold);
+            telemetry.gyroActive = (telemetry.leftTrigger >= activeProf.leftTriggerThreshold);
             break;
         case GyroActivationMode::AlwaysOn:
             telemetry.gyroActive = true;
@@ -385,7 +376,8 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     } else {
         UpdateGameMode(gamepad, dt);
     }
-    UpdateBackPaddles(gamepad, config.ActiveProfile());
+
+    UpdateBackPaddles(gamepad, activeProf);
 }
 
 void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
@@ -490,12 +482,11 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_STICK))     report.wButtons |= XUSB_GAMEPAD_LEFT_THUMB;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))    report.wButtons |= XUSB_GAMEPAD_RIGHT_THUMB;
 
-    if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP))        report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
+        if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP))        report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN))      report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))      report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))     report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
-    // Левый трекпад в Игровом режиме -> D-Pad с гистерезисом, антидребезгом и мощным откликом как в Lizard Mode
     if (dpadRepeatCooldown_ > 0.0f) {
         dpadRepeatCooldown_ -= dt;
     }
@@ -505,7 +496,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         float nx = (telemetry.leftPadX - 0.5f) * 2.0f;
         float ny = (telemetry.leftPadY - 0.5f) * 2.0f;
         float dzEnter = prof.leftPadDeadzone;
-        float dzExit  = prof.leftPadDeadzone * 0.72f; // Гистерезис: отпускаем только при возврате глубже к центру
+        float dzExit  = prof.leftPadDeadzone * 0.72f;
 
         float thUp    = (prevLeftDpadMask_ & 0x01) ? dzExit : dzEnter;
         float thDown  = (prevLeftDpadMask_ & 0x02) ? dzExit : dzEnter;
@@ -520,7 +511,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
 
     uint8_t newlyPressedDpad = curDpadMask & ~prevLeftDpadMask_;
     if (newlyPressedDpad != 0) {
-        // Подавляем повторное срабатывание того же направления быстрее 75 мс
         if (newlyPressedDpad == lastDpadDir_ && dpadRepeatCooldown_ > 0.0f) {
             curDpadMask = prevLeftDpadMask_;
             report.wButtons &= ~(XUSB_GAMEPAD_DPAD_UP | XUSB_GAMEPAD_DPAD_DOWN | XUSB_GAMEPAD_DPAD_LEFT | XUSB_GAMEPAD_DPAD_RIGHT);
@@ -538,7 +528,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     }
     prevLeftDpadMask_ = curDpadMask;
 
-    // Триггеры
     auto mapTrigger = [&](float val, float thresh) -> BYTE {
         if (val < thresh) return 0;
         if (prof.hairTriggerMode) return 255;
@@ -548,7 +537,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     report.bLeftTrigger  = mapTrigger(telemetry.leftTrigger, prof.leftTriggerThreshold);
     report.bRightTrigger = mapTrigger(telemetry.rightTrigger, prof.rightTriggerThreshold);
 
-    // Левый стик
     auto applyStickDz = [&](float x, float y, float dz, float sens, float& outX, float& outY) {
         float mag = std::hypot(x, y);
         if (mag <= dz) {
@@ -566,11 +554,9 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     report.sThumbLX = static_cast<SHORT>(std::clamp(lxOut, -32767.0f, 32767.0f));
     report.sThumbLY = static_cast<SHORT>(std::clamp(lyOut, -32767.0f, 32767.0f));
 
-    // Правый стик
     float rxOut = 0.0f, ryOut = 0.0f;
     applyStickDz(telemetry.rightStickX, telemetry.rightStickY, prof.rightStickDeadzone, prof.stickSensitivity, rxOut, ryOut);
 
-    // Правый трекпад в Игровом режиме (Правый стик / Мышь / Отключено)
     if (prof.rightPadGameMode != GameAimOutputMode::Disabled && telemetry.rightPadTouch) {
         if (prevRightTouch_ && dt > 0.0001f) {
             smoothRightX_ = smoothRightX_ * 0.45f + telemetry.rightPadX * 0.55f;
@@ -600,7 +586,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
                 }
 
                 hapticAccumRight_ += dist;
-                                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.032f) {
+                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.032f) {
                     hapticAccumRight_ = 0.0f;
                     ValveHid::TriggerHaptic(gamepad, 0, 180, 1);
                 }
@@ -617,7 +603,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         prevRightTouch_ = false;
     }
 
-    // Гироскоп в Игровом режиме (Правый стик / Мышь / Отключено)
     if (prof.gyroGameMode != GameAimOutputMode::Disabled && telemetry.gyroActive) {
         if (prof.gyroGameMode == GameAimOutputMode::Mouse) {
             float dx = -telemetry.gyroYaw * prof.gyroSens;
@@ -733,12 +718,17 @@ static WORD MapPaddleKeyToVk(PaddleKeyAction act) {
 }
 
 void InputProcessor::UpdateBackPaddles(SDL_Gamepad* gamepad, const ProfileSettings& prof) {
-    // Индексы лепестков в SDL3 для Steam Controller: 13=L4, 12=R4, 15=L5, 14=R5
-    const int sdlBtns[4] = { 13, 12, 15, 14 };
+    // В SDL3 задние лепестки Steam Controller маппятся на MISC2 (16), MISC3 (17), MISC4 (18), MISC5 (19)
+    const SDL_GamepadButton paddleBtns[4] = {
+        SDL_GAMEPAD_BUTTON_MISC2,
+        SDL_GAMEPAD_BUTTON_MISC3,
+        SDL_GAMEPAD_BUTTON_MISC4,
+        SDL_GAMEPAD_BUTTON_MISC5
+    };
     const PaddleKeyAction actions[4] = { prof.paddleL4, prof.paddleR4, prof.paddleL5, prof.paddleR5 };
 
     for (int i = 0; i < 4; ++i) {
-        bool pressed = SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(sdlBtns[i]));
+        bool pressed = SDL_GetGamepadButton(gamepad, paddleBtns[i]);
         WORD vk = MapPaddleKeyToVk(actions[i]);
         if (vk != 0) {
             if (pressed && !prevPaddleState_[i]) {
