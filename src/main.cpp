@@ -253,16 +253,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
     RECT workArea{};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
-    int winW = 1160;
-    int winH = 760;
+    int winW = std::min<int>(1260, (workArea.right - workArea.left) - 40);
+    int winH = std::min<int>(840,  (workArea.bottom - workArea.top) - 40);
     int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
     int posY = workArea.top  + ((workArea.bottom - workArea.top) - winH) / 2;
-
-    // Возвращаем классическое окно с системной рамкой и заголовком Windows
+    
     HWND hwnd = CreateWindowExW(
         0,
         wc.lpszClassName, AppInfo::NameW,
-        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+        WS_OVERLAPPEDWINDOW,
         posX, posY, winW, winH, nullptr, nullptr, wc.hInstance, nullptr);
 
     ApplyDarkTitleBar(hwnd);
