@@ -245,20 +245,23 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     processor.InitViGEm();
 
     SDL_Gamepad* activeGamepad = nullptr;
+
+    float delayedInitTimer = 0.0f;
+    
     auto openTargetGamepad = [&](SDL_JoystickID id) {
         if (activeGamepad) {
             SDL_CloseGamepad(activeGamepad);
             activeGamepad = nullptr;
+            processor.OnControllerDisconnected();
         }
         activeGamepad = SDL_OpenGamepad(id);
         if (activeGamepad) {
-            processor.EnableValveFullMode();
-            if (SDL_GamepadHasSensor(activeGamepad, SDL_SENSOR_GYRO)) {
-                SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
-            }
+            SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
+            processor.OnControllerConnected(activeGamepad);
+            delayedInitTimer = 1.0f;
         }
     };
-
+    
     auto tryAttachExistingGamepad = [&]() {
         bool alreadyHasValve = activeGamepad && (SDL_GetJoystickVendorForID(SDL_GetGamepadID(activeGamepad)) == 0x28DE);
         if (alreadyHasValve) return;
