@@ -40,6 +40,7 @@ public:
     DriverStatus GetDriverStatus() const { return driverStatus_; }
 
     void EnableValveFullMode();
+    void ResetValveFullModeState();
     void PowerOffController();
 
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
