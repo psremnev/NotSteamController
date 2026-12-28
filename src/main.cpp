@@ -485,8 +485,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         }
     }
 
+    ValveHid::LogDebug("App exit: saving config and closing");
     processor.config.Save();
-    if (activeGamepad) SDL_CloseGamepad(activeGamepad);
+    if (activeGamepad) {
+        ValveHid::RestoreLizardMode(activeGamepad);
+        SDL_CloseGamepad(activeGamepad);
+    }
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
