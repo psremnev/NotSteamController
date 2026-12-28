@@ -1,5 +1,7 @@
 #include "app_info.iss"
 
+#include "app_info.iss"
+
 [Setup]
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
@@ -7,6 +9,8 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 OutputDir=..\dist
 OutputBaseFilename={#MyAppName}_Setup
+SetupIconFile=app.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
