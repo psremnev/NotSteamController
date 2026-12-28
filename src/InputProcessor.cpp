@@ -385,6 +385,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     } else {
         UpdateGameMode(gamepad, dt);
     }
+    UpdateBackPaddles(gamepad, config.ActiveProfile());
 }
 
 void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
@@ -536,12 +537,6 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         }
     }
     prevLeftDpadMask_ = curDpadMask;
-
-    // Задние лепестки L4/R4/L5/R5 -> X/B/Y/A
-    if (SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(12))) report.wButtons |= XUSB_GAMEPAD_B;
-    if (SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(13))) report.wButtons |= XUSB_GAMEPAD_X;
-    if (SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(14))) report.wButtons |= XUSB_GAMEPAD_A;
-    if (SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(15))) report.wButtons |= XUSB_GAMEPAD_Y;
 
     // Триггеры
     auto mapTrigger = [&](float val, float thresh) -> BYTE {
@@ -713,4 +708,54 @@ void InputProcessor::OpenOnScreenKeyboard() {
 
 void InputProcessor::TakeSystemScreenshot() {
     SendKeyCombo(VK_LWIN, 0, VK_SNAPSHOT);
+}
+
+static WORD MapPaddleKeyToVk(PaddleKeyAction act) {
+    switch (act) {
+        case PaddleKeyAction::Space:  return VK_SPACE;
+        case PaddleKeyAction::LShift: return VK_LSHIFT;
+        case PaddleKeyAction::LCtrl:  return VK_LCONTROL;
+        case PaddleKeyAction::LAlt:   return VK_LMENU;
+        case PaddleKeyAction::KeyE:   return 'E';
+        case PaddleKeyAction::KeyF:   return 'F';
+        case PaddleKeyAction::KeyR:   return 'R';
+        case PaddleKeyAction::KeyQ:   return 'Q';
+        case PaddleKeyAction::KeyC:   return 'C';
+        case PaddleKeyAction::KeyV:   return 'V';
+        case PaddleKeyAction::KeyG:   return 'G';
+        case PaddleKeyAction::Tab:    return VK_TAB;
+        case PaddleKeyAction::Escape: return VK_ESCAPE;
+        case PaddleKeyAction::Key1:   return '1';
+        case PaddleKeyAction::Key2:   return '2';
+        case PaddleKeyAction::Key3:   return '3';
+        default: return 0;
+    }
+}
+
+void InputProcessor::UpdateBackPaddles(SDL_Gamepad* gamepad, const ProfileSettings& prof) {
+    // Индексы лепестков в SDL3 для Steam Controller: 13=L4, 12=R4, 15=L5, 14=R5
+    const int sdlBtns[4] = { 13, 12, 15, 14 };
+    const PaddleKeyAction actions[4] = { prof.paddleL4, prof.paddleR4, prof.paddleL5, prof.paddleR5 };
+
+    for (int i = 0; i < 4; ++i) {
+        bool pressed = SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(sdlBtns[i]));
+        WORD vk = MapPaddleKeyToVk(actions[i]);
+        if (vk != 0) {
+            if (pressed && !prevPaddleState_[i]) {
+                INPUT in{};
+                in.type = INPUT_KEYBOARD;
+                in.ki.wVk = vk;
+                in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+                SendInput(1, &in, sizeof(INPUT));
+            } else if (!pressed && prevPaddleState_[i]) {
+                INPUT in{};
+                in.type = INPUT_KEYBOARD;
+                in.ki.wVk = vk;
+                in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+                in.ki.dwFlags = KEYEVENTF_KEYUP;
+                SendInput(1, &in, sizeof(INPUT));
+            }
+        }
+        prevPaddleState_[i] = pressed;
+    }
 }
