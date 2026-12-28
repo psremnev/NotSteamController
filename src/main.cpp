@@ -252,12 +252,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         if (activeGamepad) {
             SDL_CloseGamepad(activeGamepad);
             activeGamepad = nullptr;
-            processor.OnControllerDisconnected();
         }
         activeGamepad = SDL_OpenGamepad(id);
         if (activeGamepad) {
             SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
-            processor.OnControllerConnected(activeGamepad);
+            processor.EnableValveFullMode();
             delayedInitTimer = 1.0f;
         }
     };
