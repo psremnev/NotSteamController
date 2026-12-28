@@ -256,6 +256,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
     SDL_Gamepad* activeGamepad = nullptr;
     
+    processor.ResetValveFullModeState();
+    
     auto openTargetGamepad = [&](SDL_JoystickID id) {
         if (activeGamepad) {
             SDL_CloseGamepad(activeGamepad);
@@ -325,6 +327,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 if (activeGamepad && SDL_GetGamepadID(activeGamepad) == event.gdevice.which) {
                     SDL_CloseGamepad(activeGamepad);
                     activeGamepad = nullptr;
+                    processor.ResetValveFullModeState();
                 }
             }
         }
