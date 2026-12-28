@@ -26,6 +26,7 @@ class InputProcessor {
 public:
     AppConfig config;
     LiveTelemetry telemetry;
+    bool toggleOverlayRequested = false;
     bool showModeOsdRequested = false;
 
     InputProcessor();
