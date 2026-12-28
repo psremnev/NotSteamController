@@ -13,7 +13,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-            - name: Generate App Icon
+      - name: Generate App Icon
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "src" | Out-Null
