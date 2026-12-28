@@ -47,7 +47,6 @@ LRESULT WINAPI OsdWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         RECT rc{};
         GetClientRect(hWnd, &rc);
 
-        // Заливаем углы ключевым цветом прозрачности RGB(1, 2, 3)
         HBRUSH keyBrush = CreateSolidBrush(RGB(1, 2, 3));
         FillRect(hdc, &rc, keyBrush);
         DeleteObject(keyBrush);
@@ -94,12 +93,10 @@ void CleanupRenderTarget();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 HICON CreateAppControllerIcon() {
-    // Сначала пробуем загрузить вшитый ресурс #1 (если app.ico скомпилирован через app.rc)
     HICON hResIcon = static_cast<HICON>(LoadImageW(
         GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, 128, 128, LR_DEFAULTCOLOR));
     if (hResIcon) return hResIcon;
 
-    // Резервная отрисовка: перечёркнутый логотип Steam на синем фоне
     const int w = 128, h = 128;
     BITMAPV5HEADER bi{};
     bi.bV5Size = sizeof(BITMAPV5HEADER);
@@ -136,14 +133,12 @@ HICON CreateAppControllerIcon() {
                 bits[y * w + x] = 0x00000000;
                 continue;
             }
-            // Синий градиентный фон
             float grad = ny / 128.0f;
             uint8_t r = static_cast<uint8_t>(14 + 18 * grad);
             uint8_t g = static_cast<uint8_t>(68 + 72 * grad);
             uint8_t b = static_cast<uint8_t>(138 + 90 * grad);
             uint32_t col = 0xFF000000 | (r << 16) | (g << 8) | b;
 
-            // Белый логотип Steam (два шарнира и рычаг)
             float d1 = std::hypot(nx - 77.0f, ny - 46.0f);
             float d2 = std::hypot(nx - 51.0f, ny - 82.0f);
             float dl1 = distToSeg(nx, ny, 77.0f, 46.0f, 51.0f, 82.0f);
@@ -152,7 +147,6 @@ HICON CreateAppControllerIcon() {
                            (d2 <= 15.5f && d2 >= 7.5f) || (dl1 <= 6.0f) || (dl2 <= 6.0f);
             if (inWhite) col = 0xFFF4F8FC;
 
-            // Красный перечёркивающий круг
             float diag = std::abs((nx - 64.0f) - (ny - 64.0f)) / 1.41421356f;
             if ((dist >= 49.0f && dist <= 60.0f) || (diag <= 5.5f && dist <= 56.0f)) {
                 col = 0xFFDC3530;
@@ -255,9 +249,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
     int winW = std::min<int>(1260, (workArea.right - workArea.left) - 40);
     int winH = std::min<int>(840,  (workArea.bottom - workArea.top) - 40);
-    int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
+        int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
     int posY = workArea.top  + ((workArea.bottom - workArea.top) - winH) / 2;
-    
+
     HWND hwnd = CreateWindowExW(
         0,
         wc.lpszClassName, AppInfo::NameW,
@@ -272,7 +266,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     int osdW = 340, osdH = 54;
     int osdX = workArea.right - osdW - 28;
     int osdY = workArea.top + 28;
-        g_osdHwnd = CreateWindowExW(
+    g_osdHwnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE,
         osdWc.lpszClassName, L"", WS_POPUP,
         osdX, osdY, osdW, osdH, nullptr, nullptr, hInstance, nullptr);
@@ -290,7 +284,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     io.IniFilename = nullptr;
     ApplySteamInputTheme();
 
-    io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", 20.0f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
+    io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", 22.0f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
 
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
@@ -356,12 +350,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         HDC hdc = GetDC(splash);
         RECT rc = { 0, 0, splashSize, splashSize };
 
-        // Прозрачный фон за пределами круга
         HBRUSH keyBrush = CreateSolidBrush(RGB(1, 2, 3));
         FillRect(hdc, &rc, keyBrush);
         DeleteObject(keyBrush);
 
-        // Тёмный круг-подложка с голубой рамкой
         HBRUSH circleBrush = CreateSolidBrush(RGB(18, 25, 36));
         HPEN circlePen = CreatePen(PS_SOLID, 3, RGB(45, 145, 230));
         HGDIOBJ oldBrush = SelectObject(hdc, circleBrush);
@@ -374,12 +366,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         DeleteObject(circleBrush);
         DeleteObject(circlePen);
 
-        // Крупная иконка приложения по центру круга
         int iconOffset = (splashSize - iconSize) / 2;
         DrawIconEx(hdc, iconOffset, iconOffset, g_appIcon, iconSize, iconSize, 0, nullptr, DI_NORMAL);
         ReleaseDC(splash, hdc);
 
-        // Плавное появление (Fade-In)
         for (int alpha = 0; alpha <= 255; alpha += 25) {
             SetLayeredWindowAttributes(splash, RGB(1, 2, 3), static_cast<BYTE>(alpha), LWA_COLORKEY | LWA_ALPHA);
             Sleep(12);
@@ -387,7 +377,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         ValveHid::RestartValveUsbTree();
 
-        // Плавное исчезновение (Fade-Out)
         for (int alpha = 255; alpha >= 0; alpha -= 25) {
             SetLayeredWindowAttributes(splash, RGB(1, 2, 3), static_cast<BYTE>(alpha), LWA_COLORKEY | LWA_ALPHA);
             Sleep(12);
@@ -406,7 +395,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     bool prevWindowVisible = true;
     int requestedTabIdx = -1;
     bool prevUiLB = false;
-    bool prevUiRB = false;
+        bool prevUiRB = false;
 
     while (g_appRunning) {
         MSG msg;
@@ -511,7 +500,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             const LangStrings& tr = GetStrings(processor.config.language);
             bool needSave = false;
 
-            int totalTabs = processor.config.showDiagnosticsTab ? 8 : 7;
+            const int totalTabs = 7;
             static int currentTabIdx = 0;
             if (currentTabIdx >= totalTabs) currentTabIdx = 0;
 
@@ -539,11 +528,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             ImGui::Begin("MainPanel", nullptr,
                 ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
 
-            // 1. ЕДИНАЯ КОМПАКТНАЯ ШАПКА: Статус + Профили + Язык
+            // 1. ЕДИНАЯ КОМПАКТНАЯ ШАПКА: Статус + Профили + Язык + Подсказки кнопок
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 10));
             ImGui::BeginChild("UnifiedTopBar", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             {
-                                // Слева: Статус геймпада
                 bool gpOk = (activeGamepad != nullptr);
                 ImGui::PushStyleColor(ImGuiCol_Button, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
@@ -551,9 +539,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 ImGui::Button(gpOk ? "Steam Controller" : tr.controllerDisconnected);
                 ImGui::PopStyleColor(3);
 
-                // По центру: Переключатель профилей
                 bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
-                float modeBtnW = 195.0f;
+                float modeBtnW = 205.0f;
                 float centerStartX = (ImGui::GetWindowContentRegionMax().x - (modeBtnW * 2.0f + ImGui::GetStyle().ItemSpacing.x)) * 0.5f;
                 if (centerStartX > ImGui::GetCursorPosX() + 12.0f) {
                     ImGui::SameLine(centerStartX);
@@ -579,8 +566,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 }
                 ImGui::PopStyleColor(3);
 
-                // Справа: Выбор языка
-                float langComboW = 140.0f;
+                float langComboW = 145.0f;
                 float langLabelW = ImGui::CalcTextSize(tr.languageLabel).x + 10.0f;
                 ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langComboW - langLabelW);
                 ImGui::AlignTextToFramePadding();
@@ -594,13 +580,60 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     g_currentLang = processor.config.language;
                     needSave = true;
                 }
+
+                // Вторая строка шапки: подсказки по кнопкам Steam и •••
+                ImGui::Spacing();
+                ImGui::Separator();
+                ImGui::Spacing();
+
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                const float btnH = 22.0f;
+
+                {
+                    ImVec2 p = ImGui::GetCursorScreenPos();
+                    ImVec2 center(p.x + 11.0f, p.y + btnH * 0.5f);
+                    dl->AddCircleFilled(center, 10.5f, IM_COL32(36, 46, 58, 255), 24);
+                    dl->AddCircle(center, 10.5f, IM_COL32(110, 145, 185, 255), 24, 1.3f);
+                    ImVec2 p1(center.x - 5.5f, center.y + 2.5f);
+                    ImVec2 p2(center.x + 0.5f, center.y + 3.0f);
+                    ImVec2 p3(center.x + 3.5f, center.y - 2.5f);
+                    dl->AddLine(p1, p2, IM_COL32(225, 235, 245, 255), 2.0f);
+                    dl->AddLine(p2, p3, IM_COL32(225, 235, 245, 255), 2.0f);
+                    dl->AddCircleFilled(p2, 2.2f, IM_COL32(225, 235, 245, 255), 12);
+                                        dl->AddCircle(p3, 3.0f, IM_COL32(225, 235, 245, 255), 14, 1.5f);
+
+                    ImGui::Dummy(ImVec2(24.0f, btnH));
+                    ImGui::SameLine(0.0f, 4.0f);
+                    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (btnH - ImGui::GetTextLineHeight()) * 0.5f);
+                    ImGui::TextDisabled("%s", tr.hintSteamButton);
+                }
+
+                ImGui::SameLine(0.0f, 28.0f);
+
+                {
+                    ImVec2 p = ImGui::GetCursorScreenPos();
+                    ImVec2 pMin(p.x, p.y + 2.0f);
+                    ImVec2 pMax(p.x + 22.0f, p.y + btnH - 2.0f);
+                    dl->AddRectFilled(pMin, pMax, IM_COL32(36, 46, 58, 255), 5.0f);
+                    dl->AddRect(pMin, pMax, IM_COL32(110, 145, 185, 255), 5.0f, 0, 1.3f);
+                    float cy = (pMin.y + pMax.y) * 0.5f;
+                    float cx = (pMin.x + pMax.x) * 0.5f;
+                    dl->AddCircleFilled(ImVec2(cx - 5.0f, cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
+                    dl->AddCircleFilled(ImVec2(cx,        cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
+                    dl->AddCircleFilled(ImVec2(cx + 5.0f, cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
+
+                    ImGui::Dummy(ImVec2(24.0f, btnH));
+                    ImGui::SameLine(0.0f, 4.0f);
+                    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (btnH - ImGui::GetTextLineHeight()) * 0.5f);
+                    ImGui::TextDisabled("%s", tr.hintDotsButton);
+                }
             }
             ImGui::EndChild();
             ImGui::PopStyleVar();
 
             ImGui::Spacing();
 
-            // 2. ВКЛАДКИ НАСТРОЕК + ВИЗУАЛИЗАТОРЫ + ДИАГНОСТИКА
+            // 2. ВКЛАДКИ НАСТРОЕК + ВИЗУАЛИЗАТОРЫ
             SettingsTabs::Render(processor, activeGamepad != nullptr, tr, needSave, requestedTabIdx, currentTabIdx);
             requestedTabIdx = -1;
 
@@ -695,6 +728,13 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam)) return true;
 
     switch (msg) {
+        case WM_GETMINMAXINFO: {
+            MINMAXINFO* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
+            mmi->ptMinTrackSize.x = 1140;
+            mmi->ptMinTrackSize.y = 740;
+            return 0;
+        }
+
         case WM_SIZE:
             if (wParam == SIZE_MINIMIZED) return 0;
             g_ResizeWidth = (UINT)LOWORD(lParam);
@@ -741,4 +781,5 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     return DefWindowProcW(hWnd, msg, wParam, lParam);
 }
 
-        
+
+
