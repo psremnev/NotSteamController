@@ -178,10 +178,6 @@ std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
     return out;
 }
 
-void SwitchToBluetooth(SDL_Gamepad* gamepad) {
-    SendValveCommand(gamepad, 0xB4, 0, nullptr);
-}
-
 void PowerOffController(SDL_Gamepad* gamepad) {
     const uint8_t offPayload[4] = { 'o', 'f', 'f', '!' };
     SendValveCommand(gamepad, 0x9F, 4, offPayload);
