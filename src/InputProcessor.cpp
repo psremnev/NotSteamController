@@ -150,7 +150,6 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
         float heldSec = std::chrono::duration<float>(now - guidePressStart_).count();
         if (heldSec >= 5.0f && !chordUsedThisHold_) {
             chordUsedThisHold_ = true;
-            ExecuteChordAction(config.chordLongPress);
             prevGuidePressed_ = guide;
             return true;
         }
