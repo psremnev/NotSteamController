@@ -331,6 +331,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (!activeGamepad) tryAttachExistingGamepad();
         }
 
+        if (delayedInitTimer > 0.0f && activeGamepad) {
+            delayedInitTimer -= dt;
+            if (delayedInitTimer <= 0.0f) {
+                processor.EnableValveFullMode();
+                SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, false);
+                SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
+            }
+        }
+
         static bool wasGameBeforeOverlay = false;
         static bool prevWindowVisible = true;
 
@@ -364,15 +373,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         if (curWindowVisible && !prevWindowVisible) {
             if (processor.config.currentMode == AppMode::Game) {
                 wasGameBeforeOverlay = true;
-                processor.SetMode(AppMode::Desktop);
+                processor.SetMode(AppMode::Desktop, true);
             }
         } else if (!curWindowVisible && prevWindowVisible) {
             if (wasGameBeforeOverlay) {
                 wasGameBeforeOverlay = false;
-                processor.SetMode(AppMode::Game);
+                processor.SetMode(AppMode::Game, true);
             }
         }
         prevWindowVisible = curWindowVisible;
+
 
         if (curWindowVisible) {
             const auto& tr = GetStrings(processor.config.language);
@@ -487,10 +497,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     processor.config.Save();
-    if (activeGamepad) {
-        ValveHid::RestoreLizardMode(activeGamepad);
-        SDL_CloseGamepad(activeGamepad);
-    }
     if (activeGamepad) SDL_CloseGamepad(activeGamepad);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
