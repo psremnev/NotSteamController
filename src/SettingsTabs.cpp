@@ -51,6 +51,16 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
         ImGui::Spacing();
         if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
+        
+        ImGui::Text("%s", tr.startupChimeLabel);
+        ImGui::SetNextItemWidth(320.0f);
+        int chimeIdx = static_cast<int>(processor.config.startupChime);
+        if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 6)) {
+            processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
+            processor.PlayStartupChime();
+            needSave = true;
+        }
+        
         if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
         if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
         if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
