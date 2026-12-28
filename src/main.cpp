@@ -333,10 +333,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (isVis) {
                 ShowWindow(hwnd, SW_HIDE);
             } else {
+                HWND fgWnd = GetForegroundWindow();
+                DWORD fgThread = fgWnd ? GetWindowThreadProcessId(fgWnd, nullptr) : 0;
+                DWORD curThread = GetCurrentThreadId();
+                if (fgThread && fgThread != curThread) AttachThreadInput(curThread, fgThread, TRUE);
+
                 ShowWindow(hwnd, SW_RESTORE);
                 SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
                 SetForegroundWindow(hwnd);
-                SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                BringWindowToTop(hwnd);
+
+                if (fgThread && fgThread != curThread) AttachThreadInput(curThread, fgThread, FALSE);
             }
         }
 
