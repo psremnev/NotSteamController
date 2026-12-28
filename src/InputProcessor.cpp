@@ -284,12 +284,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     if (joy) {
         int nBtns = SDL_GetNumJoystickButtons(joy);
         // Кнопки 0..19 — стандартные кнопки Triton, начиная с 20 идут CapSense-датчики
-        for (int i = 20; i < nBtns; ++i) {
-            if (SDL_GetJoystickButton(joy, i)) {
-                if (i % 2 == 0) telemetry.rightStickTouch = true;
-                else telemetry.leftStickTouch = true;
-            }
-        }
+        ValveHid::PollStickCapacitiveTouch(telemetry.leftStickTouch, telemetry.rightStickTouch);
     }
 
     float gyro[3] = {0.0f, 0.0f, 0.0f};
@@ -466,7 +461,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     }
     // Тактильный щелчок только при входе в краевую зону D-Pad или смене направления
     if (curDpadMask != 0 && curDpadMask != prevLeftDpadMask_ && config.enableTrackpadHaptics) {
-        SDL_RumbleGamepad(gamepad, 0, 18000, 16);
+        ValveHid::TriggerHaptic(gamepad, 1, 0, 900, 2); // Двойной тактильный щелчок левого трекпада
     }
     prevLeftDpadMask_ = curDpadMask;
 
