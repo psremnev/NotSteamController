@@ -487,30 +487,32 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     float ryOut = -telemetry.rightStickY * 32767.0f;
     ApplyRadialDeadzone(rxOut, ryOut, prof.rightStickDeadzone, prof.stickSensitivity);
 
+    // Правый трекпад в Игровом режиме -> Прицеливание мышью (точнее и плавнее стика!)
     if (telemetry.rightPadTouch) {
-        if (prevRightTouch_ && dt > 0.0001f) {
-            float vx = (telemetry.rightPadX - prevRightX_) / dt;
-            float vy = (prevRightY_ - telemetry.rightPadY) / dt;
-            rxOut += vx * (prof.rightPadSens * 0.02f);
-            ryOut += vy * (prof.rightPadSens * 0.02f);
+        if (prevRightTouch_) {
+            smoothRightX_ = smoothRightX_ * 0.45f + telemetry.rightPadX * 0.55f;
+            smoothRightY_ = smoothRightY_ * 0.45f + telemetry.rightPadY * 0.55f;
+            float rawDx = smoothRightX_ - prevRightX_;
+            float rawDy = smoothRightY_ - prevRightY_;
+            if (std::hypot(rawDx, rawDy) > 0.0012f) {
+                SendMouseMove(rawDx * prof.rightPadSens, rawDy * prof.rightPadSens);
+            }
+            prevRightX_ = smoothRightX_;
+            prevRightY_ = smoothRightY_;
+        } else {
+            smoothRightX_ = prevRightX_ = telemetry.rightPadX;
+            smoothRightY_ = prevRightY_ = telemetry.rightPadY;
         }
-        prevRightX_ = telemetry.rightPadX;
-        prevRightY_ = telemetry.rightPadY;
         prevRightTouch_ = true;
     } else {
         prevRightTouch_ = false;
     }
 
+    // Гироскоп в Игровом режиме -> Доводка прицела мышью (работает в любой игре без мёртвых зон!)
     if (telemetry.gyroActive) {
-        float gx = -telemetry.gyroYaw * prof.gyroSens;
-        float gy =  telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
-        float mag = std::hypot(gx, gy);
-        if (mag > 40.0f) {
-            float dzOffset = prof.gameStickDeadzone * 32767.0f;
-            float scale = (mag + dzOffset) / mag;
-            rxOut += gx * scale;
-            ryOut += gy * scale;
-        }
+        float dx = -telemetry.gyroYaw * prof.gyroSens;
+        float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
+        SendMouseMove(dx, dy);
     }
 
     report.sThumbRX = static_cast<SHORT>(std::clamp(rxOut, -32768.0f, 32767.0f));
