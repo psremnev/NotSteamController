@@ -342,9 +342,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (!activeGamepad) tryAttachExistingGamepad();
         }
 
-        static bool wasGameBeforeOverlay = (processor.config.currentMode == AppMode::Game);
-        static bool prevWindowVisible = true;
-
         if (activeGamepad) {
             processor.ProcessFrame(activeGamepad, dt);
         }
@@ -370,22 +367,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             }
         }
 
-        // 2. Отслеживаем видимость окна: при открытии включаем «Рабочий стол», при закрытии возвращаем «Игровой»
+         // 2. Отрисовываем интерфейс только когда окно видимо
         bool curWindowVisible = (IsWindowVisible(hwnd) && !IsIconic(hwnd));
-        if (curWindowVisible && !prevWindowVisible) {
-            if (processor.config.currentMode == AppMode::Game) {
-                wasGameBeforeOverlay = true;
-                processor.SetMode(AppMode::Desktop, true);
-            }
-        } else if (!curWindowVisible && prevWindowVisible) {
-            if (wasGameBeforeOverlay) {
-                wasGameBeforeOverlay = false;
-                processor.SetMode(AppMode::Game, true);
-            }
-        }
-        prevWindowVisible = curWindowVisible;
-
-
         if (curWindowVisible) {
             const auto& tr = GetStrings(processor.config.language);
 
