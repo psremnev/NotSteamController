@@ -47,6 +47,8 @@ private:
     PVIGEM_TARGET x360Target_ = nullptr;
     SDL_Gamepad* currentGamepad_ = nullptr;
     bool vigemConnected_ = false;
+    bool prevLeftTrigActuated_ = false;
+    bool prevRightTrigActuated_ = false;
     int vigemErrorCode_ = 0;
 
     bool valveFullModeConfirmed_ = false;
