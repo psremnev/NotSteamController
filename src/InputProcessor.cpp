@@ -161,8 +161,8 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
             return true;
         }
 
-        bool btnY      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH);
-        bool btnB      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST);
+       bool btnY      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH) || ((rawBtns & 0x02) != 0);
+        bool btnB      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST)  || ((rawBtns & 0x08) != 0);
         bool btnX      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST);
         bool btnRB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
         bool btnLB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
@@ -501,7 +501,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         float gx = -telemetry.gyroYaw * prof.gyroSens;
         float gy =  telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
         float mag = std::hypot(gx, gy);
-        if (mag > 150.0f) {
+        if (mag > 40.0f) {
             float dzOffset = prof.gameStickDeadzone * 32767.0f;
             float scale = (mag + dzOffset) / mag;
             rxOut += gx * scale;
