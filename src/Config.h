@@ -104,10 +104,6 @@ struct AppConfig {
         chordSteamX = ChordAction::OnScreenKeyboard;
         chordSteamRB = ChordAction::Screenshot;
         chordSteamLB = ChordAction::ToggleProfile;
-        chordSteamDUp = ChordAction::TaskManager;
-        chordSteamDDown = ChordAction::OnScreenKeyboard;
-        chordSteamDRight = ChordAction::AltTab;
-        chordLongPress = ChordAction::PowerOffController;
     }
 
     void Save(const std::string& path = "config.ini") const;
