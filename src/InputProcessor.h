@@ -5,6 +5,7 @@
 #include <ViGEm/Client.h>
 #include <chrono>
 #include <cstdint>
+#include <vector>
 
 struct LiveTelemetry {
     float leftStickX = 0.0f, leftStickY = 0.0f;
@@ -38,6 +39,7 @@ public:
 
     void EnableValveFullMode(bool resetConfirmation = false);
     void PowerOffController();
+    void PlayStartupChime();
 
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
     void SetMode(AppMode mode, bool silent = false);
@@ -89,4 +91,11 @@ private:
     static void CALLBACK ViGEmNotificationCallback(
         PVIGEM_CLIENT Client, PVIGEM_TARGET Target,
         UCHAR LargeMotor, UCHAR SmallMotor, UCHAR LedNumber, LPVOID UserData);
+    struct ChimeNote {
+        int freqHz;
+        int durationMs;
+        float pauseAfterSec;
+    };
+    std::vector<ChimeNote> chimeQueue_;
+    float chimeWaitTimer_ = 0.0f;
 };
