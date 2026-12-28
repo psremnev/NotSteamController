@@ -19,6 +19,15 @@ enum class GameAimOutputMode : int {
     Disabled = 2
 };
 
+enum class StartupChimeType : int {
+    None = 0,
+    SteamClassic = 1,
+    ValveBass = 2,
+    Mario = 3,
+    SilentHillRadio = 4,
+    HalfLifeHEV = 5
+};
+
 enum class ChordAction : int {
     None = 0, PowerOffController = 1, ToggleProfile = 2, OnScreenKeyboard = 3,
     Screenshot = 4, AltTab = 5, TaskManager = 6
