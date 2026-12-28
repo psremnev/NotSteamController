@@ -55,7 +55,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::Text("%s", tr.startupChimeLabel);
         ImGui::SetNextItemWidth(320.0f);
         int chimeIdx = static_cast<int>(processor.config.startupChime);
-        if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 6)) {
+        if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 8)) {
             processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
             processor.PlayStartupChime();
             needSave = true;
