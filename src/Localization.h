@@ -29,6 +29,8 @@ struct LangStrings {
     const char* tabDiagnostics;
     const char* statusActiveBadge;
     const char* statusInactiveBadge;
+    const char* startupChimeLabel;
+    const char* startupChimeOptions[6];
     const char* btnResetDefaults;
 
     // Общие
@@ -152,7 +154,16 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Правый стик",
         "Мышь",
         "Отключено",
-        "Тактильный отклик при срабатывании триггеров"
+        "Тактильный отклик при срабатывании триггеров",
+        "Мелодия при включении геймпада:",
+        {
+            "Без звука (Откл.)",
+            "Классическая Steam",
+            "Valve (Глубокий бас)",
+            "Super Mario",
+            "Silent Hill (Радиопомехи)",
+            "Half-Life (Костюм HEV)"
+        }
     };
 
     static const LangStrings en = {
@@ -204,7 +215,16 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Right Stick",
         "Mouse",
         "Disabled",
-        "Haptic click on trigger actuation"
+        "Haptic click on trigger actuation",
+        "Controller Connect Melody:",
+        {
+            "None (Silent)",
+            "Steam Classic",
+            "Valve Deep Bass",
+            "Super Mario",
+            "Silent Hill (Radio Static)",
+            "Half-Life (HEV Suit)"
+        }
     };
 
     return (lang == AppLanguage::English) ? en : ru;
