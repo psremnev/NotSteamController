@@ -29,8 +29,6 @@ struct LangStrings {
     const char* tabDiagnostics;
     const char* statusActiveBadge;
     const char* statusInactiveBadge;
-    const char* startupChimeLabel;
-    const char* startupChimeOptions[6];
     const char* btnResetDefaults;
 
     // Общие
@@ -96,12 +94,14 @@ struct LangStrings {
     const wchar_t* trayOpen;
     const wchar_t* trayExit;
 
-    // Режимы вывода и тактильный отклик триггеров
+    // Режимы вывода, тактильный отклик триггеров и мелодии
     const char* gameOutputModeLabel;
     const char* gameOutputStick;
     const char* gameOutputMouse;
     const char* gameOutputDisabled;
     const char* triggerHapticsLabel;
+    const char* startupChimeLabel;
+    const char* startupChimeOptions[6];
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
