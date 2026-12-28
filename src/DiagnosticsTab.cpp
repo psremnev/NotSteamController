@@ -2,6 +2,7 @@
 #include "ValveHid.h"
 #include "imgui.h"
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_hidapi.h>
 #include <cstdio>
 
 namespace DiagnosticsTab {
