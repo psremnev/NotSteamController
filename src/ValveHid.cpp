@@ -99,6 +99,17 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
     return ok;
 }
 
+void RestoreLizardMode(SDL_Gamepad* gamepad) {
+    // 0x8E — команда Valve для возврата стандартного Lizard Mode (мышь + клавиатура на прошивке)
+    SendValveCommand(gamepad, 0x8E, 0, nullptr);
+
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (h) SDL_hid_close(h);
+    }
+    g_valveHandles.clear();
+    g_handlesInitialized = false;
+}
+
 void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
     uint8_t payload[7] = {
         pad,
