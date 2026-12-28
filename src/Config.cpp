@@ -49,14 +49,12 @@ void AppConfig::Save(const std::string& path) const {
 
     out << "language=" << static_cast<int>(language) << "\n";
     out << "currentMode=" << static_cast<int>(currentMode) << "\n";
-    out << "soundFeedback=" << (soundFeedback ? 1 : 0) << "\n";
     out << "restartUsbOnStartup=" << (restartUsbOnStartup ? 1 : 0) << "\n";
     out << "startupChime=" << static_cast<int>(startupChime) << "\n";
     out << "enableRumble=" << (enableRumble ? 1 : 0) << "\n";
     out << "rumbleStrength=" << rumbleStrength << "\n";
     out << "enableTrackpadHaptics=" << (enableTrackpadHaptics ? 1 : 0) << "\n";
     out << "enableSteamChords=" << (enableSteamChords ? 1 : 0) << "\n";
-    out << "showDiagnosticsTab=" << (showDiagnosticsTab ? 1 : 0) << "\n";
     out << "runAtStartup=" << (runAtStartup ? 1 : 0) << "\n";
     out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
 
@@ -113,14 +111,12 @@ void AppConfig::Load(const std::string& path) {
 
             if (key == "language") language = static_cast<AppLanguage>(std::stoi(val));
             else if (key == "currentMode") currentMode = static_cast<AppMode>(std::stoi(val));
-            else if (key == "soundFeedback") soundFeedback = (std::stoi(val) != 0);
             else if (key == "restartUsbOnStartup") restartUsbOnStartup = (std::stoi(val) != 0);
             else if (key == "startupChime") startupChime = static_cast<StartupChimeType>(std::stoi(val));
             else if (key == "enableRumble") enableRumble = (std::stoi(val) != 0);
             else if (key == "rumbleStrength") rumbleStrength = std::stof(val);
             else if (key == "enableTrackpadHaptics") enableTrackpadHaptics = (std::stoi(val) != 0);
             else if (key == "enableSteamChords") enableSteamChords = (std::stoi(val) != 0);
-            else if (key == "showDiagnosticsTab") showDiagnosticsTab = (std::stoi(val) != 0);
             else if (key == "runAtStartup") runAtStartup = (std::stoi(val) != 0);
             else if (key == "autoSleepMinutes") autoSleepMinutes = std::stoi(val);
             else if (key == "chordSteamY") chordSteamY = static_cast<ChordAction>(std::stoi(val));
