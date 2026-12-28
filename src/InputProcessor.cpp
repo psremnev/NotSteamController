@@ -50,7 +50,11 @@ bool InputProcessor::InitViGEm() {
     return true;
 }
 
-void InputProcessor::EnableValveFullMode() { ValveHid::EnableFullMode(); }
+void InputProcessor::EnableValveFullMode() {
+    if (ValveHid::EnableFullMode(currentGamepad_) > 0) {
+        valveFullModeConfirmed_ = true;
+    }
+}
 
 void InputProcessor::PowerOffController() {
     if (config.soundFeedback) {
