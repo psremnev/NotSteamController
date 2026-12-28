@@ -60,7 +60,7 @@ struct ProfileSettings {
         leftPadDeadzone = 0.35f;
     }
     void ResetSticks() { leftStickDeadzone = 0.10f; rightStickDeadzone = 0.10f; stickSensitivity = 1.00f; }
-    void ResetTriggers() { leftTriggerThreshold = 0.15f; rightTriggerThreshold = 0.15f; hairTriggerMode = false; }
+    void ResetTriggers() { leftTriggerThreshold = 0.15f; rightTriggerThreshold = 0.15f; hairTriggerMode = false; triggerHaptics = false; }
     void ResetGyro(bool isGame) {
         if (isGame) gyroGameMode = GameAimOutputMode::RightStick;
         gyroActivation = GyroActivationMode::RightStickTouch;
