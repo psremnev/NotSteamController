@@ -399,7 +399,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))      report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))     report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
-    // Левый трекпад в Игровом режиме -> D-Pad с двойным тактильным щелчком
+    // Левый трекпад в Игровом режиме -> D-Pad с мягким одиночным тактильным щелчком
     uint8_t curDpadMask = 0;
     if (!prof.disableLeftPadInGame && telemetry.leftPadTouch) {
         float nx = (telemetry.leftPadX - 0.5f) * 2.0f;
@@ -411,7 +411,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         if (nx >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT; curDpadMask |= 0x08; }
     }
     if (curDpadMask != 0 && curDpadMask != prevLeftDpadMask_ && config.enableTrackpadHaptics) {
-        ValveHid::TriggerHaptic(gamepad, 1, 280, 1)
+        ValveHid::TriggerHaptic(gamepad, 1, 280, 1);
     }
     prevLeftDpadMask_ = curDpadMask;
 
@@ -449,11 +449,12 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     report.sThumbLX = static_cast<SHORT>(std::clamp(lxOut, -32767.0f, 32767.0f));
     report.sThumbLY = static_cast<SHORT>(std::clamp(lyOut, -32767.0f, 32767.0f));
 
-    // Правый стик + Правый трекпад + Гироскоп
+    // Правый стик
     float rxOut = 0.0f, ryOut = 0.0f;
     applyStickDz(telemetry.rightStickX, telemetry.rightStickY, prof.rightStickDeadzone, prof.stickSensitivity, rxOut, ryOut);
 
-    if (telemetry.rightPadTouch) {
+    // Правый трекпад в Игровом режиме (Правый стик / Мышь / Отключено)
+    if (prof.rightPadGameMode != GameAimOutputMode::Disabled && telemetry.rightPadTouch) {
         if (prevRightTouch_ && dt > 0.0001f) {
             smoothRightX_ = smoothRightX_ * 0.45f + telemetry.rightPadX * 0.55f;
             smoothRightY_ = smoothRightY_ * 0.45f + telemetry.rightPadY * 0.55f;
@@ -462,21 +463,27 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
             float rawDy = prevRightY_ - smoothRightY_;
             float dist = std::hypot(rawDx, rawDy);
 
-                        if (dist > 0.0012f) {
-                float vx = rawDx / dt;
-                float vy = rawDy / dt;
-                float padStickX = vx * (prof.rightPadSens * 14.0f);
-                float padStickY = vy * (prof.rightPadSens * 14.0f);
-                float padMag = std::hypot(padStickX, padStickY);
-                if (padMag > 50.0f) {
-                    float antiDeadzone = prof.gameStickDeadzone * 32767.0f;
-                    float scale = (padMag + antiDeadzone) / padMag;
-                    rxOut += padStickX * scale;
-                    ryOut += padStickY * scale;
+            if (dist > 0.0012f) {
+                if (prof.rightPadGameMode == GameAimOutputMode::Mouse) {
+                    float mdx = (smoothRightX_ - prevRightX_) * prof.rightPadSens;
+                    float mdy = (smoothRightY_ - prevRightY_) * prof.rightPadSens;
+                    SendMouseMove(mdx, mdy);
+                } else {
+                    float vx = rawDx / dt;
+                    float vy = rawDy / dt;
+                    float padStickX = vx * (prof.rightPadSens * 14.0f);
+                    float padStickY = vy * (prof.rightPadSens * 14.0f);
+                    float padMag = std::hypot(padStickX, padStickY);
+                    if (padMag > 50.0f) {
+                        float antiDeadzone = prof.gameStickDeadzone * 32767.0f;
+                        float scale = (padMag + antiDeadzone) / padMag;
+                        rxOut += padStickX * scale;
+                        ryOut += padStickY * scale;
+                    }
                 }
 
                 hapticAccumRight_ += dist;
-                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.032f) {
+                                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.032f) {
                     hapticAccumRight_ = 0.0f;
                     ValveHid::TriggerHaptic(gamepad, 0, 180, 1);
                 }
@@ -493,15 +500,22 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         prevRightTouch_ = false;
     }
 
-    if (telemetry.gyroActive) {
-        float gx = -telemetry.gyroYaw * (prof.gyroSens * 1200.0f);
-        float gy =  telemetry.gyroPitch * (prof.gyroSens * 1200.0f) * (prof.invertGyroY ? -1.0f : 1.0f);
-        float mag = std::hypot(gx, gy);
-        if (mag > 45.0f) {
-            float antiDeadzone = prof.gameStickDeadzone * 32767.0f;
-            float scale = (mag + antiDeadzone) / mag;
-            rxOut += gx * scale;
-            ryOut += gy * scale;
+    // Гироскоп в Игровом режиме (Правый стик / Мышь / Отключено)
+    if (prof.gyroGameMode != GameAimOutputMode::Disabled && telemetry.gyroActive) {
+        if (prof.gyroGameMode == GameAimOutputMode::Mouse) {
+            float dx = -telemetry.gyroYaw * prof.gyroSens;
+            float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
+            SendMouseMove(dx, dy);
+        } else {
+            float gx = -telemetry.gyroYaw * (prof.gyroSens * 1200.0f);
+            float gy =  telemetry.gyroPitch * (prof.gyroSens * 1200.0f) * (prof.invertGyroY ? -1.0f : 1.0f);
+            float mag = std::hypot(gx, gy);
+            if (mag > 45.0f) {
+                float antiDeadzone = prof.gameStickDeadzone * 32767.0f;
+                float scale = (mag + antiDeadzone) / mag;
+                rxOut += gx * scale;
+                ryOut += gy * scale;
+            }
         }
     }
 
