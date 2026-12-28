@@ -14,6 +14,16 @@ struct ValveHidInterfaceInfo {
     std::string productName;
 };
 
+struct LizardDebugStats {
+        int fullModeCalls = 0;
+        int lastDongleSent = 0;
+        int lastTritonSent = 0;
+        int sdlEffectOk = 0;
+        int openHandlesCount = 0;
+        int ff00PathsCount = 0;
+};
+LizardDebugStats GetDebugStats();
+
 namespace TritonProtocol {
     constexpr uint8_t REPORT_ID_FEATURE = 0x01;
     // Официальные битовые маски из SDL_hidapi_steam_triton.c (32-битное слово кнопок: байты 2..5)
