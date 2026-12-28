@@ -48,7 +48,7 @@ struct ProfileSettings {
     void ResetSticks() { leftStickDeadzone = 0.10f; rightStickDeadzone = 0.10f; stickSensitivity = 1.00f; }
     void ResetTriggers() { leftTriggerThreshold = 0.15f; rightTriggerThreshold = 0.15f; hairTriggerMode = false; }
     void ResetGyro(bool isGame) {
-        gyroActivation = isGame ? GyroActivationMode::RightStickTouch : GyroActivationMode::RightTrackpadTouch;
+        gyroActivation = GyroActivationMode::RightStickTouch;
         gyroSens = isGame ? 26.0f : 22.0f;
         gameStickDeadzone = 0.22f;
         invertGyroY = false;
@@ -74,10 +74,6 @@ struct AppConfig {
     ChordAction chordSteamX = ChordAction::OnScreenKeyboard;
     ChordAction chordSteamRB = ChordAction::Screenshot;
     ChordAction chordSteamLB = ChordAction::ToggleProfile;
-    ChordAction chordSteamDUp = ChordAction::TaskManager;
-    ChordAction chordSteamDDown = ChordAction::OnScreenKeyboard;
-    ChordAction chordSteamDRight = ChordAction::AltTab;
-    ChordAction chordLongPress = ChordAction::PowerOffController;
     ChordAction chordSteamB = ChordAction::None;
 
     AppConfig() {
