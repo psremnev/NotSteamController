@@ -63,7 +63,7 @@ void InputProcessor::PowerOffController() {
 
 void InputProcessor::ResetIdleTimer() { lastActivityTime_ = std::chrono::steady_clock::now(); }
 
-oid InputProcessor::SetMode(AppMode mode) {
+void InputProcessor::SetMode(AppMode mode) {
     if (config.currentMode == mode) return;
     config.currentMode = mode;
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
@@ -91,7 +91,6 @@ oid InputProcessor::SetMode(AppMode mode) {
         ValveHid::TriggerHaptic(currentGamepad_, 0, 500, 1200, 2);
         ValveHid::TriggerHaptic(currentGamepad_, 1, 500, 1200, 2);
     }
-}
 
     if (config.currentMode == AppMode::Desktop && vigemConnected_) {
         XUSB_REPORT emptyReport{};
