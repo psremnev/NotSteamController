@@ -35,6 +35,7 @@ public:
     bool showModeOsdRequested = false;
     void ShutdownViGEm();
     bool IsViGEmReady() const { return vigemConnected_; }
+    bool WasChordTriggered() const { return chordTriggered_; }
     int GetViGEmErrorCode() const { return vigemErrorCode_; }
 
     void EnableValveFullMode(bool resetConfirmation = false);
