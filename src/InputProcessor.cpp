@@ -282,8 +282,8 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
     if (joy) {
         int nBtns = SDL_GetNumJoystickButtons(joy);
-        // Кнопки 0..19 — стандартные кнопки Triton, начиная с 20 идут CapSense-датчики
-        ValveHid::PollStickCapacitiveTouch(telemetry.leftStickTouch, telemetry.rightStickTouch);
+        if (nBtns > 19 && SDL_GetJoystickButton(joy, 19)) telemetry.rightStickTouch = true;
+        if (nBtns > 20 && SDL_GetJoystickButton(joy, 20)) telemetry.leftStickTouch = true;
     }
 
     float gyro[3] = {0.0f, 0.0f, 0.0f};
