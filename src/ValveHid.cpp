@@ -116,6 +116,14 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
     return SendValveFeatureReport(nullptr, cmd, len, payload);
 }
 
+static LizardDebugStats g_dbgStats{};
+
+LizardDebugStats GetDebugStats() {
+    g_dbgStats.openHandlesCount = static_cast<int>(g_valveHandles.size());
+    g_dbgStats.ff00PathsCount = static_cast<int>(g_allFf00Paths.size());
+    return g_dbgStats;
+}
+
 void LogDebug(const std::string& msg) {
     char path[MAX_PATH] = { 0 };
     GetModuleFileNameA(nullptr, path, MAX_PATH);
@@ -131,14 +139,6 @@ void LogDebug(const std::string& msg) {
     char ts[64];
     std::snprintf(ts, sizeof(ts), "[%02d:%02d:%02d.%03d] ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
     out << ts << msg << "\n";
-}
-
-static LizardDebugStats g_dbgStats{};
-
-LizardDebugStats GetDebugStats() {
-    g_dbgStats.openHandlesCount = static_cast<int>(g_valveHandles.size());
-    g_dbgStats.ff00PathsCount = static_cast<int>(g_allFf00Paths.size());
-    return g_dbgStats;
 }
 
 static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
@@ -185,22 +185,29 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
 
     EnsureValveHandles();
 
-    // 1. Отключаем аппаратную мышь на донгле Puck (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     g_dbgStats.lastDongleSent = SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
-    // 2. Ровно 3 настройки (len = 9), которые гарантированно принимала прошивка Triton!
     const uint8_t tritonCfg[9] = {
-        0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
-        0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
-        0x08, 0x07, 0x00  // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
+        0x09, 0x00, 0x00,
+        0x07, 0x07, 0x00,
+        0x08, 0x07, 0x00
     };
     g_dbgStats.lastTritonSent = SendValveFeatureReport(gamepad, 0x87, 9, tritonCfg);
+
+    LogDebug("EnableFullMode() | calls=" + std::to_string(g_dbgStats.fullModeCalls) +
+             " ff00Paths=" + std::to_string(g_allFf00Paths.size()) +
+             " openHID=" + std::to_string(g_valveHandles.size()) +
+             " 0xB1=" + std::to_string(g_dbgStats.lastDongleSent) +
+             " 0x87=" + std::to_string(g_dbgStats.lastTritonSent) +
+             " sdlEffect=" + std::to_string(g_dbgStats.sdlEffectOk));
+
     return g_dbgStats.lastTritonSent;
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
     (void)gamepad;
+    LogDebug("RestoreLizardMode() | closing " + std::to_string(g_valveHandles.size()) + " handles");
     for (SDL_hid_device* h : g_valveHandles) {
         if (h) SDL_hid_close(h);
     }
