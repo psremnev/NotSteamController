@@ -73,7 +73,7 @@ struct LangStrings {
     const char* hotkeysHeader;
     const char* hotkeysFixedHint;
     const char* screenshotTooltip;
-    const char* chordActionNames[8];
+    const char* chordActionNames[7];
     const char* comboSteamY;
     const char* comboSteamB;
     const char* comboSteamX;
@@ -135,8 +135,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)",
             "Экранная клавиатура (OSK)", "Скриншот (Изображения -> Снимки экрана)",
-            "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)",
-            "Переключить в режим Bluetooth"
+            "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
         "Steam + D-Pad Вверх", "Steam + D-Pad Вниз", "Steam + D-Pad Вправо", "Долгое удержание Steam (5 сек)",
@@ -183,8 +182,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)",
             "On-Screen Keyboard (OSK)", "Screenshot (Pictures -> Screenshots)",
-            "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)",
-            "Switch to Bluetooth Mode"
+            "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
         "Steam + D-Pad Up", "Steam + D-Pad Down", "Steam + D-Pad Right", "Long Hold Steam (5 sec)",
