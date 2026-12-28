@@ -37,6 +37,7 @@ void AppConfig::Save(const std::string& path) const {
         out << p << "gyroSens=" << s.gyroSens << "\n";
         out << p << "gameStickDeadzone=" << s.gameStickDeadzone << "\n";
         out << p << "invertGyroY=" << (s.invertGyroY ? 1 : 0) << "\n";
+        out << p << "disableLeftPadInGame=" << (s.disableLeftPadInGame ? 1 : 0) << "\n";
     };
 
     out << "language=" << static_cast<int>(language) << "\n";
@@ -80,6 +81,7 @@ void AppConfig::Load(const std::string& path) {
         else if (k == "gyroSens") s.gyroSens = std::stof(val);
         else if (k == "gameStickDeadzone") s.gameStickDeadzone = std::stof(val);
         else if (k == "invertGyroY") s.invertGyroY = (std::stoi(val) != 0);
+        else if (k == "disableLeftPadInGame") s.disableLeftPadInGame = (std::stoi(val) != 0);
         return true;
     };
 
