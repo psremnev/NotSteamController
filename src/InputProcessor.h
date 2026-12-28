@@ -35,7 +35,6 @@ public:
     DriverStatus GetDriverStatus() const { return driverStatus_; }
 
     void EnableValveFullMode();
-    void SwitchControllerToBluetooth();
     void PowerOffController();
 
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
