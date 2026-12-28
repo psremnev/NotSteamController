@@ -34,6 +34,51 @@ static NOTIFYICONDATAW g_nid{};
 static HICON g_appIcon = nullptr;
 static bool g_appRunning = true;
 static AppLanguage g_currentLang = AppLanguage::Russian;
+tatic HWND g_osdHwnd = nullptr;
+static float g_osdTimer = 0.0f;
+static AppMode g_osdMode = AppMode::Desktop;
+
+LRESULT WINAPI OsdWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == WM_PAINT) {
+        PAINTSTRUCT ps{};
+        HDC hdc = BeginPaint(hWnd, &ps);
+        RECT rc{};
+        GetClientRect(hWnd, &rc);
+
+        bool isGame = (g_osdMode == AppMode::Game);
+        HBRUSH bgBrush = CreateSolidBrush(isGame ? RGB(22, 115, 82) : RGB(20, 95, 165));
+        HPEN borderPen = CreatePen(PS_SOLID, 2, isGame ? RGB(65, 220, 155) : RGB(80, 180, 255));
+        HGDIOBJ oldBrush = SelectObject(hdc, bgBrush);
+        HGDIOBJ oldPen = SelectObject(hdc, borderPen);
+
+        RoundRect(hdc, rc.left + 1, rc.top + 1, rc.right - 1, rc.bottom - 1, 14, 14);
+
+        SelectObject(hdc, oldPen);
+        SelectObject(hdc, oldBrush);
+        DeleteObject(bgBrush);
+        DeleteObject(borderPen);
+
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, RGB(245, 250, 255));
+        HFONT hFont = CreateFontW(22, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        HGDIOBJ oldFont = SelectObject(hdc, hFont);
+
+        const wchar_t* label = L"";
+        if (g_currentLang == AppLanguage::Russian) {
+            label = isGame ? L"🎮  ИГРОВОЙ РЕЖИМ (Xbox 360)" : L"🖱  РЕЖИМ РАБОЧЕГО СТОЛА";
+        } else {
+            label = isGame ? L"🎮  GAME MODE (Xbox 360)" : L"🖱  DESKTOP MODE";
+        }
+        DrawTextW(hdc, label, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+        SelectObject(hdc, oldFont);
+        DeleteObject(hFont);
+        EndPaint(hWnd, &ps);
+        return 0;
+    }
+    return DefWindowProcW(hWnd, msg, wParam, lParam);
+}
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -235,6 +280,18 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     InitTrayIcon(hwnd, g_appIcon);
+
+    WNDCLASSEXW osdWc = { sizeof(osdWc), CS_HREDRAW | CS_VREDRAW, OsdWndProc, 0L, 0L, hInstance, nullptr, nullptr, nullptr, nullptr, L"NotSteamControllerOSD", nullptr };
+    RegisterClassExW(&osdWc);
+    int osdW = 340, osdH = 54;
+    int osdX = workArea.right - osdW - 28;
+    int osdY = workArea.top + 28;
+    g_osdHwnd = CreateWindowExW(
+        WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE,
+        osdWc.lpszClassName, L"", WS_POPUP,
+        osdX, osdY, osdW, osdH, nullptr, nullptr, hInstance, nullptr);
+    SetLayeredWindowAttributes(g_osdHwnd, 0, 235, LWA_ALPHA);
+    
     ShowWindow(hwnd, SW_SHOWDEFAULT);
     UpdateWindow(hwnd);
 
@@ -339,6 +396,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         if (activeGamepad) {
             processor.ProcessFrame(activeGamepad, dt);
+        }
+
+        if (processor.showModeOsdRequested) {
+            processor.showModeOsdRequested = false;
+            g_osdMode = processor.config.currentMode;
+            g_osdTimer = 2.2f;
+            if (g_osdHwnd) {
+                InvalidateRect(g_osdHwnd, nullptr, TRUE);
+                ShowWindow(g_osdHwnd, SW_SHOWNOACTIVATE);
+            }
+        }
+        if (g_osdTimer > 0.0f) {
+            g_osdTimer -= dt;
+            if (g_osdTimer <= 0.0f && g_osdHwnd) {
+                ShowWindow(g_osdHwnd, SW_HIDE);
+            }
         }
 
         // 1. Обработка нажатия кнопки Steam (показать или свернуть окно настроек)
@@ -487,6 +560,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     CleanupDeviceD3D();
     if (g_appIcon) DestroyIcon(g_appIcon);
     DestroyWindow(hwnd);
+    if (g_osdHwnd) DestroyWindow(g_osdHwnd); UnregisterClassW(osdWc.lpszClassName, hInstance);
     UnregisterClassW(wc.lpszClassName, wc.hInstance);
     SDL_Quit();
     return 0;
