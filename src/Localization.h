@@ -62,6 +62,7 @@ struct LangStrings {
     const char* leftTriggerThreshold;
     const char* rightTriggerThreshold;
     const char* hairTriggerMode;
+    const char* triggerHapticsLabel;
 
     // Гироскоп
     const char* gyroActivationLabel;
@@ -148,7 +149,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Режим работы (Игровой профиль):",
         "Правый стик (Xbox)",
         "Мышь",
-        "Отключено"
+        "Отключено",
+        "Тактильный отклик при срабатывании триггеров"
     };
 
     static const LangStrings en = {
@@ -198,7 +200,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Output Mode (Game Profile):",
         "Right Stick (Xbox)",
         "Mouse",
-        "Disabled"
+        "Disabled",
+        "Haptic click on trigger actuation"
     };
 
     return (lang == AppLanguage::English) ? en : ru;
