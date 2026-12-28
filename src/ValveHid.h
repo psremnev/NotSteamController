@@ -14,6 +14,19 @@ struct ValveHidInterfaceInfo {
     std::string productName;
 };
 
+namespace TritonProtocol {
+    constexpr uint8_t REPORT_ID_FEATURE = 0x01;
+
+    // Официальные битовые маски из SDL_hidapi_steam_triton.c (32-битное слово кнопок: байты 2..5)
+    constexpr uint32_t LBUTTON_A             = 0x00000001;
+    constexpr uint32_t LBUTTON_B             = 0x00000002;
+    constexpr uint32_t LBUTTON_X             = 0x00000004;
+    constexpr uint32_t LBUTTON_Y             = 0x00000008;
+    constexpr uint32_t LBUTTON_STEAM         = 0x00010000;
+    constexpr uint32_t RIGHT_JOYSTICK_TOUCH  = 0x00100000;
+    constexpr uint32_t LEFT_JOYSTICK_TOUCH   = 0x01000000;
+}
+
 namespace ValveHid {
     std::vector<ValveHidInterfaceInfo> EnumerateDevices();
     int EnableFullMode(SDL_Gamepad* gamepad = nullptr);
