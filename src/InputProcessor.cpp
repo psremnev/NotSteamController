@@ -69,6 +69,10 @@ void InputProcessor::SetMode(AppMode mode) {
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
+    if (mode == AppMode::Game && currentGamepad_) {
+        EnableValveFullMode();
+    }
+
     if (config.soundFeedback) {
         if (config.currentMode == AppMode::Desktop) {
             // Мягкий двойной тон (220 Гц -> 165 Гц)
