@@ -307,9 +307,9 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
             if (dist > 0.0012f) {
                 SendMouseMove(dx, dy);
                 hapticAccumRight_ += dist;
-                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.045f) {
+                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.032f) {
                     hapticAccumRight_ = 0.0f;
-                    ValveHid::TriggerHaptic(gamepad, 0, 500, 1);
+                    ValveHid::TriggerHaptic(gamepad, 0, 180, 1);
                 }
             }
             prevRightX_ = smoothRightX_;
@@ -333,7 +333,7 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
                 SendMouseWheel(steps * 40);
                 scrollAccumY_ -= steps * 15.0f;
                 if (config.enableTrackpadHaptics) {
-                    ValveHid::TriggerHaptic(gamepad, 1, 600, 1);
+                    ValveHid::TriggerHaptic(gamepad, 1, 200, 1);
                 }
             }
         }
@@ -411,7 +411,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         if (nx >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT; curDpadMask |= 0x08; }
     }
     if (curDpadMask != 0 && curDpadMask != prevLeftDpadMask_ && config.enableTrackpadHaptics) {
-        ValveHid::TriggerHaptic(gamepad, 1, 900, 2);
+        ValveHid::TriggerHaptic(gamepad, 1, 280, 1)
     }
     prevLeftDpadMask_ = curDpadMask;
 
@@ -476,9 +476,9 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
                 }
 
                 hapticAccumRight_ += dist;
-                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.06f) {
+                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.032f) {
                     hapticAccumRight_ = 0.0f;
-                    ValveHid::TriggerHaptic(gamepad, 0, 500, 1);
+                    ValveHid::TriggerHaptic(gamepad, 0, 180, 1);
                 }
             }
             prevRightX_ = smoothRightX_;
