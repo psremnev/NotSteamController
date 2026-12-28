@@ -56,7 +56,7 @@ enum class PaddleKeyAction : int {
 };
 
 struct ProfileSettings {
-     // Трекпады (1200 по умолчанию для обоих режимов)
+    // Трекпады (1200 по умолчанию для обоих режимов)
     float rightPadSens = 1200.0f;
     float leftPadSens = 1200.0f;
     float leftPadDeadzone = 0.35f;
@@ -117,25 +117,23 @@ struct ProfileSettings {
 struct AppConfig {
     AppLanguage language = AppLanguage::Russian;
     AppMode currentMode = AppMode::Desktop;
-    bool soundFeedback = true;
     StartupChimeType startupChime = StartupChimeType::SteamClassic;
     bool enableRumble = true;
     float rumbleStrength = 1.0f;
     bool enableTrackpadHaptics = true;
     bool enableSteamChords = true;
-    bool showDiagnosticsTab = false; // По умолчанию включено для отладки, потом можно скрыть
     bool runAtStartup = false;
     bool restartUsbOnStartup = false;
     int autoSleepMinutes = 15;
-    
+
     ProfileSettings desktop;
     ProfileSettings game;
 
-    ChordAction chordSteamY = ChordAction::PowerOffController;
-    ChordAction chordSteamX = ChordAction::OnScreenKeyboard;
-    ChordAction chordSteamRB = ChordAction::Screenshot;
-    ChordAction chordSteamLB = ChordAction::ToggleProfile;
-    ChordAction chordSteamB = ChordAction::None;
+    ChordAction chordSteamY  = ChordAction::PowerOffController;
+    ChordAction chordSteamB  = ChordAction::None;
+    ChordAction chordSteamX  = ChordAction::None;
+    ChordAction chordSteamRB = ChordAction::None;
+    ChordAction chordSteamLB = ChordAction::None;
 
     AppConfig() {
         desktop.ResetTrackpads(false);
@@ -148,23 +146,21 @@ struct AppConfig {
     const ProfileSettings& ActiveProfile() const { return (currentMode == AppMode::Desktop) ? desktop : game; }
 
     void ResetGeneral() {
-        soundFeedback = true;
         enableRumble = true;
         rumbleStrength = 1.0f;
         restartUsbOnStartup = false;
         enableTrackpadHaptics = true;
         enableSteamChords = true;
         autoSleepMinutes = 15;
-        showDiagnosticsTab = false;
         startupChime = StartupChimeType::SteamClassic;
     }
 
     void ResetHotkeys() {
-        chordSteamY = ChordAction::PowerOffController;
-        chordSteamB = ChordAction::None;
-        chordSteamX = ChordAction::OnScreenKeyboard;
-        chordSteamRB = ChordAction::Screenshot;
-        chordSteamLB = ChordAction::ToggleProfile;
+        chordSteamY  = ChordAction::PowerOffController;
+        chordSteamB  = ChordAction::None;
+        chordSteamX  = ChordAction::None;
+        chordSteamRB = ChordAction::None;
+        chordSteamLB = ChordAction::None;
     }
 
     void Save(const std::string& path = "config.ini") const;
