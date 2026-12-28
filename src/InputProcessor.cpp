@@ -88,8 +88,11 @@ void InputProcessor::SetMode(AppMode mode, bool silent) {
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
-    if (currentGamepad_ && mode == AppMode::Game) {
-        EnableValveFullMode(true);
+    f (mode == AppMode::Game) {
+        if (currentGamepad_) {
+            EnableValveFullMode(true);
+        }
+        ValveHid::RestartValveUsbTree();
     }
 
     if (!silent) {
