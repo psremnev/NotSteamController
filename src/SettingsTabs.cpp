@@ -227,7 +227,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::SameLine(300.0f);
             ImGui::SetNextItemWidth(-1);
             int actIdx = static_cast<int>(actionRef);
-            if (ImGui::Combo(id, &actIdx, tr.chordActionNames, 8)) {
+            if (ImGui::Combo(id, &actIdx, tr.chordActionNames, 7)) {
                 actionRef = static_cast<ChordAction>(actIdx);
                 needSave = true;
             }
