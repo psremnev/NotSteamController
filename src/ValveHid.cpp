@@ -205,7 +205,7 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs) {
     TritonLfoTonePacket pkt{};
     pkt.report_id   = 0x83;
     pkt.side        = 0x03;
-    pkt.gain_db     = 3;
+    pkt.gain_db     = -4; // Мягкий чистый тон без перегруза и дребезга
     pkt.frequency   = static_cast<uint16_t>(freqHz);
     pkt.duration_ms = static_cast<uint16_t>(durationMs);
     pkt.lfo_freq    = 0;
