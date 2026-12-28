@@ -114,4 +114,5 @@ struct AppConfig {
 
     void Save(const std::string& path = "config.ini") const;
     void Load(const std::string& path = "config.ini");
+    static void ApplyWindowsStartup(bool enable);
 };
