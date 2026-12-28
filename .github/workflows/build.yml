@@ -61,6 +61,29 @@ jobs:
           '
           Set-Content -Path "src\app.rc" -Value '1 ICON "app.ico"'
 
+      - name: Generate Version Header & Installer Info
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_NAME -match '^v?(\d+\.\d+\.\d+)') { $Matches[1] } else { "1.0.0" }
+          New-Item -ItemType Directory -Force -Path "src" | Out-Null
+          New-Item -ItemType Directory -Force -Path "installer" | Out-Null
+
+          @"
+          #pragma once
+          namespace AppInfo {
+              constexpr const char* Name = "NotSteamController";
+              constexpr const wchar_t* NameW = L"NotSteamController v$ver";
+              constexpr const char* Version = "$ver";
+              constexpr const wchar_t* VersionW = L"$ver";
+          }
+          "@ | Set-Content -Path "src\Version.h" -Encoding UTF8
+
+          @"
+          #define MyAppName "NotSteamController"
+          #define MyAppVersion "$ver"
+          #define MyAppExeName "NotSteamController.exe"
+          "@ | Set-Content -Path "installer\app_info.iss" -Encoding UTF8
+
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
