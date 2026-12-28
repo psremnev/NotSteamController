@@ -150,8 +150,8 @@ void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t periodUs, uint16_
     TritonHapticPulsePacket pkt{};
     pkt.report_id    = 0x81;
     pkt.side         = (pad == 1) ? 0x01 : ((pad == 0) ? 0x02 : 0x03);
-    pkt.on_us        = (periodUs > 0) ? periodUs : 900;
-    pkt.off_us       = 1800;
+    pkt.on_us        = (periodUs > 0) ? periodUs : 220;
+    pkt.off_us       = 800;
     pkt.repeat_count = (count > 0) ? count : 1;
     SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
 }
