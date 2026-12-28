@@ -342,7 +342,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (!activeGamepad) tryAttachExistingGamepad();
         }
 
-        static bool wasGameBeforeOverlay = false;
+        static bool wasGameBeforeOverlay = (processor.config.currentMode == AppMode::Game);
         static bool prevWindowVisible = true;
 
         if (activeGamepad) {
