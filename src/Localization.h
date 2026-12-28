@@ -73,7 +73,7 @@ struct LangStrings {
     const char* hintSteamButton;
     const char* hintDotsButton;
     const char* screenshotTooltip;
-    const char* chordActionNames[7];
+    const char* chordActionNames[8];
     const char* comboSteamY;
     const char* comboSteamB;
     const char* comboSteamX;
@@ -100,8 +100,11 @@ struct LangStrings {
     const char* gameOutputMouse;
     const char* gameOutputDisabled;
     const char* triggerHapticsLabel;
+
     const char* startupChimeLabel;
-    const char* startupChimeOptions[6];
+    const char* startupChimeOptions[8];
+    const char* restartUsbStartupLabel;
+    const char* restartUsbNowBtn;
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
@@ -150,7 +153,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
 
         L"Открыть настройки", L"Выход",
 
-        "Режим работы (Игровой профиль):",
+        "Режим работы:",
         "Правый стик",
         "Мышь",
         "Отключено",
@@ -211,7 +214,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
 
         L"Open Settings", L"Exit",
 
-        "Output Mode (Game Profile):",
+        "Output Mode:",
         "Right Stick",
         "Mouse",
         "Disabled",
