@@ -62,7 +62,7 @@ static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, cons
     EnsureValveHandles();
 
     unsigned char buf65[65] = { 0 };
-    buf65[0] = 0x01; // Report ID = 1 для Steam Controller Triton / Puck (0x1304)!
+    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // Report ID = 1 для Steam Controller Triton / Puck (0x1304)!
     buf65[1] = cmd;
     buf65[2] = len;
     if (payload && len > 0) {
@@ -143,7 +143,17 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
 
 void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint8_t* outRawBtnByte) {
     EnsureValveHandles();
-
+    while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
+         if (n >= 6) {
+             uint32_t btns = static_cast<uint32_t>(buf[2]) |
+                             (static_cast<uint32_t>(buf[3]) << 8) |
+                             (static_cast<uint32_t>(buf[4]) << 16) |
+                             (static_cast<uint32_t>(buf[5]) << 24);
+             g_lastRawBtnByte = static_cast<uint8_t>(btns & 0xFF);
+             g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
+             g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
+         }
+     }
     unsigned char buf[64] = {0};
     for (SDL_hid_device* h : g_valveHandles) {
         if (!h) continue;
