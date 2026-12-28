@@ -252,12 +252,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     InputProcessor processor;
     processor.config.Load();
     g_currentLang = processor.config.language;
-    processor.InitViGEm();
 
     SDL_Gamepad* activeGamepad = nullptr;
-    
-    processor.ResetValveFullModeState();
-    
+
     auto openTargetGamepad = [&](SDL_JoystickID id) {
         if (activeGamepad) {
             SDL_CloseGamepad(activeGamepad);
@@ -266,7 +263,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         activeGamepad = SDL_OpenGamepad(id);
         if (activeGamepad) {
             SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
-            processor.EnableValveFullMode();
+            processor.EnableValveFullMode(true);
         }
     };
     
