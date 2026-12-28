@@ -93,7 +93,7 @@ void CleanupRenderTarget();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 HICON CreateAppControllerIcon() {
-    const int w = 64, h = 64;
+    const int w = 128, h = 128;
     BITMAPV5HEADER bi{};
     bi.bV5Size = sizeof(BITMAPV5HEADER);
     bi.bV5Width = w;
@@ -120,8 +120,8 @@ HICON CreateAppControllerIcon() {
 
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            float dx = (x - 31.5f) / 29.0f;
-            float dy = (y - 31.5f) / 29.0f;
+            float dx = (x - 63.5f) / 58.0f;
+            float dy = (y - 63.5f) / 58.0f;
             float d = dx * dx + dy * dy;
             if (d <= 1.0f) {
                 uint32_t col = (d > 0.86f) ? 0xFF2896E6 : 0xFF131B26;
@@ -141,12 +141,12 @@ HICON CreateAppControllerIcon() {
         }
     };
 
-    fillCircle(20.0f, 30.0f, 9.0f, 0xFF223348);
-    fillCircle(20.0f, 30.0f, 7.2f, 0xFF182433);
-    fillCircle(44.0f, 30.0f, 9.0f, 0xFF223348);
-    fillCircle(44.0f, 30.0f, 7.2f, 0xFF182433);
-    fillCircle(26.0f, 41.0f, 4.2f, 0xFF2E9DF2);
-    fillCircle(32.0f, 27.0f, 3.2f, 0xFFE6F0FA);
+    fillCircle(40.0f, 60.0f, 18.0f, 0xFF223348);
+    fillCircle(40.0f, 60.0f, 14.4f, 0xFF182433);
+    fillCircle(88.0f, 60.0f, 18.0f, 0xFF223348);
+    fillCircle(88.0f, 60.0f, 14.4f, 0xFF182433);
+    fillCircle(52.0f, 82.0f, 8.4f,  0xFF2E9DF2);
+    fillCircle(64.0f, 54.0f, 6.4f,  0xFFE6F0FA);
 
     ICONINFO ii{};
     ii.fIcon = TRUE;
@@ -329,7 +329,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     processor.InitViGEm();
 
     if (processor.config.restartUsbOnStartup) {
-        int splashSize = 220;
+        int splashSize = 180;
+        int iconSize = 128;
         int sx = workArea.left + ((workArea.right - workArea.left) - splashSize) / 2;
         int sy = workArea.top + ((workArea.bottom - workArea.top) - splashSize) / 2;
 
@@ -338,26 +339,46 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             L"STATIC", L"", WS_POPUP,
             sx, sy, splashSize, splashSize, nullptr, nullptr, hInstance, nullptr);
 
-        SetLayeredWindowAttributes(splash, 0, 0, LWA_ALPHA);
+        SetLayeredWindowAttributes(splash, RGB(1, 2, 3), 0, LWA_COLORKEY | LWA_ALPHA);
         ShowWindow(splash, SW_SHOWNOACTIVATE);
 
         HDC hdc = GetDC(splash);
         RECT rc = { 0, 0, splashSize, splashSize };
-        HBRUSH bg = CreateSolidBrush(RGB(15, 20, 28));
-        FillRect(hdc, &rc, bg);
-        DeleteObject(bg);
-        DrawIconEx(hdc, (splashSize - 96) / 2, (splashSize - 96) / 2, g_appIcon, 96, 96, 0, nullptr, DI_NORMAL);
+
+        // Прозрачный фон за пределами круга
+        HBRUSH keyBrush = CreateSolidBrush(RGB(1, 2, 3));
+        FillRect(hdc, &rc, keyBrush);
+        DeleteObject(keyBrush);
+
+        // Тёмный круг-подложка с голубой рамкой
+        HBRUSH circleBrush = CreateSolidBrush(RGB(18, 25, 36));
+        HPEN circlePen = CreatePen(PS_SOLID, 3, RGB(45, 145, 230));
+        HGDIOBJ oldBrush = SelectObject(hdc, circleBrush);
+        HGDIOBJ oldPen = SelectObject(hdc, circlePen);
+
+        Ellipse(hdc, 2, 2, splashSize - 2, splashSize - 2);
+
+        SelectObject(hdc, oldPen);
+        SelectObject(hdc, oldBrush);
+        DeleteObject(circleBrush);
+        DeleteObject(circlePen);
+
+        // Крупная иконка приложения по центру круга
+        int iconOffset = (splashSize - iconSize) / 2;
+        DrawIconEx(hdc, iconOffset, iconOffset, g_appIcon, iconSize, iconSize, 0, nullptr, DI_NORMAL);
         ReleaseDC(splash, hdc);
 
+        // Плавное появление (Fade-In)
         for (int alpha = 0; alpha <= 255; alpha += 25) {
-            SetLayeredWindowAttributes(splash, 0, static_cast<BYTE>(alpha), LWA_ALPHA);
+            SetLayeredWindowAttributes(splash, RGB(1, 2, 3), static_cast<BYTE>(alpha), LWA_COLORKEY | LWA_ALPHA);
             Sleep(12);
         }
 
         ValveHid::RestartValveUsbTree();
 
+        // Плавное исчезновение (Fade-Out)
         for (int alpha = 255; alpha >= 0; alpha -= 25) {
-            SetLayeredWindowAttributes(splash, 0, static_cast<BYTE>(alpha), LWA_ALPHA);
+            SetLayeredWindowAttributes(splash, RGB(1, 2, 3), static_cast<BYTE>(alpha), LWA_COLORKEY | LWA_ALPHA);
             Sleep(12);
         }
         DestroyWindow(splash);
