@@ -447,15 +447,21 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))  report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
+    uint8_t curDpadMask = 0;
     if (telemetry.leftPadTouch) {
         float nx = (telemetry.leftPadX - 0.5f) * 2.0f;
         float ny = (telemetry.leftPadY - 0.5f) * 2.0f;
         float dz = prof.leftPadDeadzone;
-        if (ny < -dz) report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
-        if (ny >  dz) report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
-        if (nx < -dz) report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
-        if (nx >  dz) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
+        if (ny < -dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_UP;    curDpadMask |= 0x01; }
+        if (ny >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;  curDpadMask |= 0x02; }
+        if (nx < -dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;  curDpadMask |= 0x04; }
+        if (nx >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT; curDpadMask |= 0x08; }
     }
+    // Тактильный щелчок только при входе в краевую зону D-Pad или смене направления
+    if (curDpadMask != 0 && curDpadMask != prevLeftDpadMask_ && config.enableTrackpadHaptics) {
+        SDL_RumbleGamepad(gamepad, 0, 18000, 16);
+    }
+    prevLeftDpadMask_ = curDpadMask;
 
     auto processTrigger = [&](float val, float threshold) -> BYTE {
         if (val < threshold) return 0;
