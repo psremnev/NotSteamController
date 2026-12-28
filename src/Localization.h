@@ -71,6 +71,7 @@ struct LangStrings {
     // Горячие клавиши
     const char* hotkeysHeader;
     const char* hotkeysFixedHint;
+    const char* screenshotTooltip;
     const char* chordActionNames[8];
     const char* comboSteamY;
     const char* comboSteamB;
@@ -135,6 +136,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
         "Steam + D-Pad Вверх", "Steam + D-Pad Вниз", "Steam + D-Pad Вправо", "Долгое удержание Steam (5 сек)",
+        "Скриншоты автоматически сохраняются в стандартную папку Windows:\nИзображения -> Снимки экрана (Pictures\\Screenshots)",
 
         "ЖИВАЯ ПРОВЕРКА ВВОДА", "Триггеры (LT / RT)", "Трекпады и стики", "Гироскоп и ёмкостные датчики",
         "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
@@ -180,6 +182,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
         "Steam + D-Pad Up", "Steam + D-Pad Down", "Steam + D-Pad Right", "Long Hold Steam (5 sec)",
+        "Screenshots are automatically saved to the default Windows folder:\nPictures -> Screenshots",
+
 
         "LIVE INPUT VISUALIZER", "Triggers (LT / RT)", "Trackpads & Sticks", "Gyroscope & Capacitive Sensors",
         "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
