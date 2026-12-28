@@ -60,35 +60,6 @@ void InputProcessor::ShutdownViGEm() {
     vigemConnected_ = false;
 }
 
-void InputProcessor::ReconnectViGEm() {
-    if (!vigemClient_) {
-        InitViGEm();
-        return;
-    }
-
-    if (x360Target_) {
-        vigem_target_x360_unregister_notification(x360Target_);
-        vigem_target_remove(vigemClient_, x360Target_);
-        vigem_target_free(x360Target_);
-        x360Target_ = nullptr;
-    }
-    vigemConnected_ = false;
-
-    // Пауза, чтобы старые игры на XInput 1.3 зафиксировали PnP-отключение слота
-    Sleep(350);
-
-    x360Target_ = vigem_target_x360_alloc();
-    if (VIGEM_SUCCESS(vigem_target_add(vigemClient_, x360Target_))) {
-        vigem_target_x360_register_notification(vigemClient_, x360Target_, &ViGEmNotificationCallback, this);
-        vigemConnected_ = true;
-        vigemErrorCode_ = 0;
-    } else {
-        vigem_target_free(x360Target_);
-        x360Target_ = nullptr;
-        vigemErrorCode_ = 3;
-    }
-}
-
 void InputProcessor::EnableValveFullMode(bool resetConfirmation) {
     if (resetConfirmation) {
         valveFullModeConfirmed_ = false;
@@ -117,11 +88,8 @@ void InputProcessor::SetMode(AppMode mode, bool silent) {
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
-    if (mode == AppMode::Game) {
-        if (currentGamepad_) {
-            EnableValveFullMode(true);
-        }
-        ReconnectViGEm();
+    if (currentGamepad_ && mode == AppMode::Game) {
+        EnableValveFullMode(true);
     }
 
     if (!silent) {
