@@ -114,12 +114,8 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
 }
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
-    g_handlesInitialized = false;
-    g_allFf00Paths.clear();
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (h) SDL_hid_close(h);
-    }
-    g_valveHandles.clear();
+    // Открываем интерфейсы только один раз; при повторном вызове из таймера используем уже открытые пути
+    EnsureValveHandles();
 
     // Отключаем аппаратную мышь на управляющем канале донгла IF:6 (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
@@ -135,10 +131,9 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
-    const uint8_t dongleCfg[3] = { 0x00, 0x01, 0x00 };
-    SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
-    SendValveFeatureReport(gamepad, 0x8E, 0, nullptr);
-
+    // Watchdog прошивки Triton сам возвращает Lizard Mode после закрытия программы —
+    // не отправляем 0x8E / 0xB1, чтобы не блокировать повторное подключение без перезагрузки геймпада
+    (void)gamepad;
     for (SDL_hid_device* h : g_valveHandles) {
         if (h) SDL_hid_close(h);
     }
