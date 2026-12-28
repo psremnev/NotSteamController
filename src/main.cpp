@@ -1,4 +1,6 @@
 #include <Windows.h>
+#include <cmath>
+#include <algorithm
 #include <shellapi.h>
 #include <dwmapi.h>
 #include <d3d11.h>
@@ -92,6 +94,12 @@ void CleanupRenderTarget();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 HICON CreateAppControllerIcon() {
+    // Сначала пробуем загрузить вшитый ресурс #1 (если app.ico скомпилирован через app.rc)
+    HICON hResIcon = static_cast<HICON>(LoadImageW(
+        GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, 128, 128, LR_DEFAULTCOLOR));
+    if (hResIcon) return hResIcon;
+
+    // Резервная отрисовка: перечёркнутый логотип Steam на синем фоне
     const int w = 128, h = 128;
     BITMAPV5HEADER bi{};
     bi.bV5Size = sizeof(BITMAPV5HEADER);
@@ -110,49 +118,54 @@ HICON CreateAppControllerIcon() {
     HBITMAP hColor = CreateDIBSection(hdc, reinterpret_cast<BITMAPINFO*>(&bi), DIB_RGB_COLORS, reinterpret_cast<void**>(&bits), nullptr, 0);
     HBITMAP hMask = CreateBitmap(w, h, 1, 1, nullptr);
     ReleaseDC(nullptr, hdc);
-
     if (!bits) return LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
 
-    auto setPx = [&](int x, int y, uint32_t argb) {
-        if (x >= 0 && x < w && y >= 0 && y < h) bits[y * w + x] = argb;
+    auto distToSeg = [](float px, float py, float ax, float ay, float bx, float by) -> float {
+        float vx = bx - ax, vy = by - ay;
+        float wx = px - ax, wy = py - ay;
+        float lenSq = vx * vx + vy * vy;
+        float t = (lenSq > 0.0001f) ? std::clamp((wx * vx + wy * vy) / lenSq, 0.0f, 1.0f) : 0.0f;
+        return std::hypot(px - (ax + t * vx), py - (ay + t * vy));
     };
 
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            float dx = (x - 63.5f) / 58.0f;
-            float dy = (y - 63.5f) / 58.0f;
-            float d = dx * dx + dy * dy;
-            if (d <= 1.0f) {
-                uint32_t col = (d > 0.86f) ? 0xFF2896E6 : 0xFF131B26;
-                setPx(x, y, col);
-            } else {
-                setPx(x, y, 0x00000000);
+            float nx = x + 0.5f, ny = y + 0.5f;
+            float dist = std::hypot(nx - 64.0f, ny - 64.0f);
+            if (dist > 60.0f) {
+                bits[y * w + x] = 0x00000000;
+                continue;
             }
+            // Синий градиентный фон
+            float grad = ny / 128.0f;
+            uint8_t r = static_cast<uint8_t>(14 + 18 * grad);
+            uint8_t g = static_cast<uint8_t>(68 + 72 * grad);
+            uint8_t b = static_cast<uint8_t>(138 + 90 * grad);
+            uint32_t col = 0xFF000000 | (r << 16) | (g << 8) | b;
+
+            // Белый логотип Steam (два шарнира и рычаг)
+            float d1 = std::hypot(nx - 77.0f, ny - 46.0f);
+            float d2 = std::hypot(nx - 51.0f, ny - 82.0f);
+            float dl1 = distToSeg(nx, ny, 77.0f, 46.0f, 51.0f, 82.0f);
+            float dl2 = distToSeg(nx, ny, 16.0f, 68.0f, 51.0f, 82.0f);
+            bool inWhite = (d1 <= 21.0f && d1 >= 12.5f) || (d1 <= 7.5f) ||
+                           (d2 <= 15.5f && d2 >= 7.5f) || (dl1 <= 6.0f) || (dl2 <= 6.0f);
+            if (inWhite) col = 0xFFF4F8FC;
+
+            // Красный перечёркивающий круг
+            float diag = std::abs((nx - 64.0f) - (ny - 64.0f)) / 1.41421356f;
+            if ((dist >= 49.0f && dist <= 60.0f) || (diag <= 5.5f && dist <= 56.0f)) {
+                col = 0xFFDC3530;
+            }
+            bits[y * w + x] = col;
         }
     }
-
-    auto fillCircle = [&](float cx, float cy, float r, uint32_t col) {
-        for (int y = 0; y < h; ++y) {
-            for (int x = 0; x < w; ++x) {
-                float dx = x - cx, dy = y - cy;
-                if (dx * dx + dy * dy <= r * r) setPx(x, y, col);
-            }
-        }
-    };
-
-    fillCircle(40.0f, 60.0f, 18.0f, 0xFF223348);
-    fillCircle(40.0f, 60.0f, 14.4f, 0xFF182433);
-    fillCircle(88.0f, 60.0f, 18.0f, 0xFF223348);
-    fillCircle(88.0f, 60.0f, 14.4f, 0xFF182433);
-    fillCircle(52.0f, 82.0f, 8.4f,  0xFF2E9DF2);
-    fillCircle(64.0f, 54.0f, 6.4f,  0xFFE6F0FA);
 
     ICONINFO ii{};
     ii.fIcon = TRUE;
     ii.hbmMask = hMask;
     ii.hbmColor = hColor;
     HICON hIcon = CreateIconIndirect(&ii);
-
     DeleteObject(hColor);
     DeleteObject(hMask);
     return hIcon;
