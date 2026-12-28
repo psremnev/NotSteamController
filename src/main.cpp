@@ -90,10 +90,6 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 void ApplyDarkTitleBar(HWND hwnd) {
     BOOL useDark = TRUE;
     DwmSetWindowAttribute(hwnd, 20, &useDark, sizeof(useDark));
-    DWORD cornerPref = 2; // DWMWCP_ROUND
-    DwmSetWindowAttribute(hwnd, 33, &cornerPref, sizeof(cornerPref));
-    COLORREF borderColor = RGB(45, 75, 115);
-    DwmSetWindowAttribute(hwnd, 34, &borderColor, sizeof(borderColor)); // DWMWA_BORDER_COLOR
 }
 
 void ApplySteamInputTheme() {
@@ -273,9 +269,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     int posY = workArea.top  + ((workArea.bottom - workArea.top) - winH) / 2;
 
     HWND hwnd = CreateWindowExW(
-        WS_EX_TOPMOST,
+        0,
         wc.lpszClassName, AppInfo::NameW,
-        WS_POPUP,
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         posX, posY, winW, winH, nullptr, nullptr, wc.hInstance, nullptr);
 
     ApplyDarkTitleBar(hwnd);
