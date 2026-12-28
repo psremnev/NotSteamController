@@ -80,6 +80,13 @@ jobs:
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
+      - name: Inspect SDL3 Triton 0x1304 Protocol
+        run: |
+          Get-ChildItem -Path "build\_deps\sdl3-src\src\joystick\hidapi" -Filter "*steam*" | ForEach-Object {
+            Write-Host "=== FILE: $($_.Name) ==="
+            Select-String -Path $_.FullName -Pattern "0x1304|Triton|WriteReport|SendEffect|0x81|0x8F|0x9F" -Context 2,6 | Select-Object -First 35
+          }
+
       - name: Build Executable
         run: cmake --build build --config Release --parallel
 
