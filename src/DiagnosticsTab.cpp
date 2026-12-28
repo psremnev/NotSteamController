@@ -6,7 +6,6 @@
 namespace DiagnosticsTab {
 
 void Render(const InputProcessor& processor, const LangStrings& tr) {
-    (void)hasGamepad;
     if (!processor.config.showDiagnosticsTab) return;
 
     if (ImGui::BeginTabItem(tr.tabDiagnostics)) {
