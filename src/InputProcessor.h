@@ -26,16 +26,15 @@ class InputProcessor {
 public:
     AppConfig config;
     LiveTelemetry telemetry;
-    bool toggleOverlayRequested = false;
+    bool showModeOsdRequested = false;
 
     InputProcessor();
     ~InputProcessor();
 
     bool InitViGEm();
-    bool showModeOsdRequested = false;
     void ShutdownViGEm();
     bool IsViGEmReady() const { return vigemConnected_; }
-    bool WasChordTriggered() const { return chordTriggered_; }
+    bool WasChordTriggered() const { return chordExecuted_; }
     int GetViGEmErrorCode() const { return vigemErrorCode_; }
 
     void EnableValveFullMode(bool resetConfirmation = false);
@@ -67,7 +66,6 @@ private:
     bool prevLeftTouch_ = false;
     float prevLeftY_ = 0.0f;
     float scrollAccumY_ = 0.0f;
-    float hapticAccumLeft_ = 0.0f;
     uint8_t prevLeftDpadMask_ = 0;
     uint8_t lastDpadDir_ = 0;
     float dpadRepeatCooldown_ = 0.0f;
@@ -94,6 +92,7 @@ private:
     static void CALLBACK ViGEmNotificationCallback(
         PVIGEM_CLIENT Client, PVIGEM_TARGET Target,
         UCHAR LargeMotor, UCHAR SmallMotor, UCHAR LedNumber, LPVOID UserData);
+
     struct ChimeNote {
         int freqHz;
         int durationMs;
