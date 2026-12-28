@@ -208,7 +208,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (isDesktop) {
             if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
         } else {
-            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1000.0f, 25000.0f, "%.0f")) needSave = true;
+            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 2000.0f, 80000.0f, "%.0f")) needSave = true;
             ImGui::Spacing();
             ImGui::Text("%s", tr.gameDeadzone);
             ImGui::SetNextItemWidth(-1);
