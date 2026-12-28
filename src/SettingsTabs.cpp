@@ -88,21 +88,16 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
         ImGui::BeginChild("TrackpadsLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-        if (isDesktop) {
-            ImGui::Text("%s", tr.rightPadDesktopSens);
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##TpMouse", &prof.rightPadSens, 300.0f, 4000.0f, "%.0f")) needSave = true;
+        ImGui::Text("%s", tr.rightPadDesktopSens);
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::SliderFloat("##TpMouse", &prof.rightPadSens, 300.0f, 4000.0f, "%.0f")) needSave = true;
 
-            ImGui::Spacing();
+        ImGui::Spacing();
+        if (isDesktop) {
             ImGui::Text("%s", tr.leftPadDesktopScroll);
             ImGui::SetNextItemWidth(-1);
             if (ImGui::SliderFloat("##TpScroll", &prof.leftPadSens, 200.0f, 3500.0f, "%.0f")) needSave = true;
         } else {
-            ImGui::Text("%s", tr.rightPadGameSens);
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##TpStick", &prof.rightPadSens, 10000.0f, 90000.0f, "%.0f")) needSave = true;
-
-            ImGui::Spacing();
             ImGui::Text("%s", tr.leftPadGameDpadDz);
             ImGui::SetNextItemWidth(-1);
             if (ImGui::SliderFloat("##TpDpadDz", &prof.leftPadDeadzone, 0.15f, 0.65f, "%.2f")) needSave = true;
@@ -205,15 +200,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
         ImGui::Text("%s", tr.gyroSensLabel);
         ImGui::SetNextItemWidth(-1);
-        if (isDesktop) {
-            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
-        } else {
-            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 2000.0f, 80000.0f, "%.0f")) needSave = true;
-            ImGui::Spacing();
-            ImGui::Text("%s", tr.gameDeadzone);
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##GyroDz", &prof.gameStickDeadzone, 0.0f, 0.35f, "%.2f")) needSave = true;
-        }
+        if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
