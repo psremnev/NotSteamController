@@ -509,9 +509,9 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
                 }
 
                 hapticAccumRight_ += dist;
-                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.035f) {
+                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.065f) {
                     hapticAccumRight_ = 0.0f;
-                    ValveHid::TriggerHaptic(gamepad, 0, 0, 750, 1);
+                    ValveHid::TriggerHaptic(gamepad, 0, 0, 450, 1);
                 }
             }
             prevRightX_ = smoothRightX_;
