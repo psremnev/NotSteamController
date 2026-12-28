@@ -13,6 +13,12 @@ enum class GyroActivationMode : int {
     AlwaysOn = 4
 };
 
+enum class GameAimOutputMode : int {
+    RightStick = 0,
+    Mouse = 1,
+    Disabled = 2
+};
+
 enum class ChordAction : int {
     None = 0, PowerOffController = 1, ToggleProfile = 2, OnScreenKeyboard = 3,
     Screenshot = 4, AltTab = 5, TaskManager = 6
@@ -24,6 +30,10 @@ struct ProfileSettings {
     float leftPadSens = 1200.0f;
     float leftPadDeadzone = 0.35f;
     bool disableLeftPadInGame = false;
+
+    // Режим вывода в Игровом профиле (Правый стик / Мышь / Отключено)
+    GameAimOutputMode rightPadGameMode = GameAimOutputMode::RightStick;
+    GameAimOutputMode gyroGameMode = GameAimOutputMode::RightStick;
 
     // Стики
     float leftStickDeadzone = 0.10f;
@@ -43,6 +53,7 @@ struct ProfileSettings {
 
     void ResetTrackpads(bool isGame) {
         if (isGame) disableLeftPadInGame = false;
+        if (isGame) rightPadGameMode = GameAimOutputMode::RightStick;
         rightPadSens = isGame ? 1600.0f : 1200.0f;
         leftPadSens = 1200.0f;
         leftPadDeadzone = 0.35f;
@@ -50,6 +61,7 @@ struct ProfileSettings {
     void ResetSticks() { leftStickDeadzone = 0.10f; rightStickDeadzone = 0.10f; stickSensitivity = 1.00f; }
     void ResetTriggers() { leftTriggerThreshold = 0.15f; rightTriggerThreshold = 0.15f; hairTriggerMode = false; }
     void ResetGyro(bool isGame) {
+        if (isGame) gyroGameMode = GameAimOutputMode::RightStick;
         gyroActivation = GyroActivationMode::RightStickTouch;
         gyroSens = isGame ? 26.0f : 22.0f;
         gameStickDeadzone = 0.22f;
