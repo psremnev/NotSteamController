@@ -6,9 +6,7 @@
 #include <string>
 #include <cstring>
 #include <algorithm>
-
 #include <fstream>
-#include <chrono>
 #include <cstdio>
 
 namespace ValveHid {
@@ -33,28 +31,41 @@ struct TritonLfoTonePacket {
 };
 #pragma pack(pop)
 
-static std::vector<SDL_hid_device*> g_valveHandles;
 static std::vector<std::string> g_allFf00Paths;
-static bool g_handlesInitialized = false;
-static bool g_lastLeftCap = false;
-static bool g_lastRightCap = false;
+static bool g_pathsInitialized = false;
 static LizardDebugStats g_dbgStats{};
 
-static void EnsureValveHandles() {
-    if (g_handlesInitialized) return;
-    g_handlesInitialized = true;
+LizardDebugStats GetDebugStats() {
+    g_dbgStats.openHandlesCount = 0;
+    g_dbgStats.ff00PathsCount = static_cast<int>(g_allFf00Paths.size());
+    return g_dbgStats;
+}
+
+void LogDebug(const std::string& msg) {
+    char path[MAX_PATH] = { 0 };
+    GetModuleFileNameA(nullptr, path, MAX_PATH);
+    std::string logPath(path);
+    size_t pos = logPath.find_last_of("\\/");
+    logPath = (pos != std::string::npos) ? logPath.substr(0, pos + 1) + "triton_debug.log" : "triton_debug.log";
+
+    std::ofstream out(logPath, std::ios::app);
+    if (!out.is_open()) return;
+
+    SYSTEMTIME st{};
+    GetLocalTime(&st);
+    char ts[64];
+    std::snprintf(ts, sizeof(ts), "[%02d:%02d:%02d.%03d] ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
+    out << ts << msg << "\n";
+}
+
+static void EnsureFf00Paths() {
+    if (g_pathsInitialized) return;
+    g_pathsInitialized = true;
 
     SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
         if (cur->usage_page == 0xFF00 && cur->path) {
             g_allFf00Paths.emplace_back(cur->path);
-            if (cur->usage == 0x0001) {
-                SDL_hid_device* h = SDL_hid_open_path(cur->path);
-                if (h) {
-                    SDL_hid_set_nonblocking(h, 1);
-                    g_valveHandles.push_back(h);
-                }
-            }
         }
     }
     if (devs) SDL_hid_free_enumeration(devs);
@@ -83,7 +94,7 @@ std::vector<ValveHidInterfaceInfo> EnumerateDevices() {
 }
 
 static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
-    EnsureValveHandles();
+    EnsureFf00Paths();
 
     unsigned char buf65[65] = { 0 };
     buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // 0x01
@@ -107,7 +118,6 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
     }
 
     if (gamepad) {
-        // Драйвер SDL_hidapi_steam_triton принимает ровно 64 байта (HID_FEATURE_REPORT_BYTES = 64)
         if (SDL_SendGamepadEffect(gamepad, buf65, 64)) {
             g_dbgStats.sdlEffectOk++;
         }
@@ -115,54 +125,26 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
     return sent;
 }
 
-LizardDebugStats GetDebugStats() {
-    g_dbgStats.openHandlesCount = static_cast<int>(g_valveHandles.size());
-    g_dbgStats.ff00PathsCount = static_cast<int>(g_allFf00Paths.size());
-    return g_dbgStats;
-}
-
-void LogDebug(const std::string& msg) {
-    char path[MAX_PATH] = { 0 };
-    GetModuleFileNameA(nullptr, path, MAX_PATH);
-    std::string logPath(path);
-    size_t pos = logPath.find_last_of("\\/");
-    logPath = (pos != std::string::npos) ? logPath.substr(0, pos + 1) + "triton_debug.log" : "triton_debug.log";
-
-    std::ofstream out(logPath, std::ios::app);
-    if (!out.is_open()) return;
-
-    SYSTEMTIME st{};
-    GetLocalTime(&st);
-    char ts[64];
-    std::snprintf(ts, sizeof(ts), "[%02d:%02d:%02d.%03d] ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
-    out << ts << msg << "\n";
-}
-
 int EnableFullMode(SDL_Gamepad* gamepad) {
     g_dbgStats.fullModeCalls++;
-
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (h) SDL_hid_close(h);
-    }
-    g_valveHandles.clear();
     g_allFf00Paths.clear();
-    g_handlesInitialized = false;
+    g_pathsInitialized = false;
+    EnsureFf00Paths();
 
-    EnsureValveHandles();
-
+    // Отключаем аппаратную мышь на донгле Puck (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     g_dbgStats.lastDongleSent = SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
+    // Отключаем Lizard Mode и привязку трекпадов к мыши (0x87)
     const uint8_t tritonCfg[9] = {
-        0x09, 0x00, 0x00,
-        0x07, 0x07, 0x00,
-        0x08, 0x07, 0x00
+        0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
+        0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
+        0x08, 0x07, 0x00  // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
     };
     g_dbgStats.lastTritonSent = SendValveFeatureReport(gamepad, 0x87, 9, tritonCfg);
 
     LogDebug("EnableFullMode() | calls=" + std::to_string(g_dbgStats.fullModeCalls) +
              " ff00Paths=" + std::to_string(g_allFf00Paths.size()) +
-             " openHID=" + std::to_string(g_valveHandles.size()) +
              " 0xB1=" + std::to_string(g_dbgStats.lastDongleSent) +
              " 0x87=" + std::to_string(g_dbgStats.lastTritonSent) +
              " sdlEffect=" + std::to_string(g_dbgStats.sdlEffectOk));
@@ -172,13 +154,9 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
     (void)gamepad;
-    LogDebug("RestoreLizardMode() | closing " + std::to_string(g_valveHandles.size()) + " handles");
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (h) SDL_hid_close(h);
-    }
-    g_valveHandles.clear();
+    LogDebug("RestoreLizardMode() called");
     g_allFf00Paths.clear();
-    g_handlesInitialized = false;
+    g_pathsInitialized = false;
 }
 
 void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
@@ -204,43 +182,6 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
     pkt.lfo_freq    = 0;
     pkt.lfo_depth   = 0;
     SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
-}
-
-void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons) {
-    EnsureValveHandles();
-
-    unsigned char buf[64] = {0};
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (!h) continue;
-        int n = 0;
-        while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
-            if (n >= 6) {
-                uint32_t btns = static_cast<uint32_t>(buf[2]) |
-                                (static_cast<uint32_t>(buf[3]) << 8) |
-                                (static_cast<uint32_t>(buf[4]) << 16) |
-                                (static_cast<uint32_t>(buf[5]) << 24);
-                g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
-                g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
-                if (outRawButtons) *outRawButtons = btns;
-            }
-        }
-    }
-
-    outLeftTouch = g_lastLeftCap;
-    outRightTouch = g_lastRightCap;
-}
-
-std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
-    std::vector<uint8_t> out;
-    if (path.empty()) return out;
-    SDL_hid_device* handle = SDL_hid_open_path(path.c_str());
-    if (handle) {
-        unsigned char buf[64] = {0};
-        int n = SDL_hid_read_timeout(handle, buf, sizeof(buf), 2);
-        if (n > 0) out.assign(buf, buf + n);
-        SDL_hid_close(handle);
-    }
-    return out;
 }
 
 void PowerOffController(SDL_Gamepad* gamepad) {
