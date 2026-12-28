@@ -41,7 +41,7 @@ struct ProfileSettings {
     bool invertGyroY = false;
 
     void ResetTrackpads(bool isGame) {
-        rightPadSens = isGame ? 45000.0f : 1200.0f;
+        rightPadSens = isGame ? 1600.0f : 1200.0f;
         leftPadSens = 1200.0f;
         leftPadDeadzone = 0.35f;
     }
@@ -49,7 +49,7 @@ struct ProfileSettings {
     void ResetTriggers() { leftTriggerThreshold = 0.15f; rightTriggerThreshold = 0.15f; hairTriggerMode = false; }
     void ResetGyro(bool isGame) {
         gyroActivation = isGame ? GyroActivationMode::RightStickTouch : GyroActivationMode::RightTrackpadTouch;
-        gyroSens = isGame ? 28000.0f : 22.0f;
+        gyroSens = isGame ? 26.0f : 22.0f;
         gameStickDeadzone = 0.22f;
         invertGyroY = false;
     }
