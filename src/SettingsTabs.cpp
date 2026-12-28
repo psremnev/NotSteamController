@@ -237,8 +237,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             dl->AddCircle(p3, 3.0f, IM_COL32(225, 235, 245, 255), 14, 1.5f);
 
             ImGui::Dummy(ImVec2(26.0f, btnH));
-            ImGui::SameLine();
-            ImGui::AlignTextToFramePadding();
+            ImGui::SameLine(0.0f, 6.0f);
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (btnH - ImGui::GetTextLineHeight()) * 0.5f);
             ImGui::TextDisabled("%s", tr.hintSteamButton);
         }
 
@@ -256,8 +256,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             dl->AddCircleFilled(ImVec2(cx + 5.0f, cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
 
             ImGui::Dummy(ImVec2(26.0f, btnH));
-            ImGui::SameLine();
-            ImGui::AlignTextToFramePadding();
+            ImGui::SameLine(0.0f, 6.0f);
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (btnH - ImGui::GetTextLineHeight()) * 0.5f);
             ImGui::TextDisabled("%s", tr.hintDotsButton);
         }
 
