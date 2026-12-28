@@ -167,7 +167,7 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
              " 0x87=" + std::to_string(g_dbgStats.lastTritonSent) +
              " sdlEffect=" + std::to_string(g_dbgStats.sdlEffectOk));
 
-    return g_dbgStats.lastTritonSent;
+    return (g_dbgStats.sdlEffectOk > 0) ? 1 : 0;
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
