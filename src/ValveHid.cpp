@@ -141,38 +141,6 @@ void LogDebug(const std::string& msg) {
     out << ts << msg << "\n";
 }
 
-static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
-    EnsureValveHandles();
-
-    unsigned char buf65[65] = { 0 };
-    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // 0x01
-    buf65[1] = cmd;
-    buf65[2] = len;
-    if (payload && len > 0) {
-        std::memcpy(&buf65[3], payload, std::min<uint8_t>(len, 62));
-    }
-
-    int sent = 0;
-    for (const auto& path : g_allFf00Paths) {
-        HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE,
-            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
-        if (h == INVALID_HANDLE_VALUE) {
-            h = CreateFileA(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
-        }
-        if (h != INVALID_HANDLE_VALUE) {
-            if (HidD_SetFeature(h, buf65, 65)) sent++;
-            CloseHandle(h);
-        }
-    }
-
-    if (gamepad) {
-        if (SDL_SendGamepadEffect(gamepad, buf65, 65)) {
-            g_dbgStats.sdlEffectOk++;
-        }
-    }
-    return sent;
-}
-
 int EnableFullMode(SDL_Gamepad* gamepad) {
     g_dbgStats.fullModeCalls++;
 
