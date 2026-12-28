@@ -65,10 +65,14 @@ void InputProcessor::EnableValveFullMode(bool resetConfirmation) {
         valveFullModeConfirmed_ = false;
         valveRetryTimer_ = 0.0f;
     }
+    bool wasConfirmed = valveFullModeConfirmed_;
     if (ValveHid::EnableFullMode(currentGamepad_)) {
         valveFullModeConfirmed_ = true;
         if (currentGamepad_) {
             SDL_SetGamepadSensorEnabled(currentGamepad_, SDL_SENSOR_GYRO, true);
+        }
+        if (!wasConfirmed) {
+            PlayStartupChime();
         }
     }
 }
