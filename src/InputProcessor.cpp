@@ -52,15 +52,6 @@ bool InputProcessor::InitViGEm() {
 
 void InputProcessor::EnableValveFullMode() { ValveHid::EnableFullMode(); }
 
-void InputProcessor::SwitchControllerToBluetooth() {
-    if (config.soundFeedback) {
-        ValveHid::PlayControllerTone(currentGamepad_, 784, 70);
-        Sleep(75);
-        ValveHid::PlayControllerTone(currentGamepad_, 1046, 90);
-    }
-    ValveHid::SwitchToBluetooth(currentGamepad_);
-}
-
 void InputProcessor::PowerOffController() {
     if (config.soundFeedback) {
         ValveHid::PlayControllerTone(currentGamepad_, 784, 70);
@@ -138,7 +129,6 @@ void InputProcessor::ExecuteChordAction(ChordAction action) {
             break;
         case ChordAction::AltTab: SendKeyCombo(VK_MENU, 0, VK_TAB); break;
         case ChordAction::TaskManager: SendKeyCombo(VK_CONTROL, VK_SHIFT, VK_ESCAPE); break;
-        case ChordAction::SwitchToBluetooth: SwitchControllerToBluetooth(); break;
     }
 }
 bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
