@@ -68,6 +68,8 @@ private:
     float scrollAccumY_ = 0.0f;
     float hapticAccumLeft_ = 0.0f;
     uint8_t prevLeftDpadMask_ = 0;
+    uint8_t lastDpadDir_ = 0;
+    float dpadRepeatCooldown_ = 0.0f;
 
     bool prevGuideBtn_ = false;
     bool prevQamBtn_ = false;
