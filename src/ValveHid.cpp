@@ -43,6 +43,13 @@ static void EnsureValveHandles() {
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
         if (cur->usage_page == 0xFF00 && cur->path) {
             g_allFf00Paths.emplace_back(cur->path);
+            if (cur->usage == 0x0001) {
+                SDL_hid_device* h = SDL_hid_open_path(cur->path);
+                if (h) {
+                    SDL_hid_set_nonblocking(h, 1);
+                    g_valveHandles.push_back(h);
+                }
+            }
         }
     }
     if (devs) SDL_hid_free_enumeration(devs);
@@ -106,13 +113,13 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
 }
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
-    g_allFf00Paths.clear();
-    g_handlesInitialized = false;
     EnsureValveHandles();
 
+    // Отключаем аппаратную мышь на управляющем канале донгла IF:6 (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
+    // Отключаем Lizard Mode, привязку трекпадов к мыши и удерживаем включённым гироскоп (0x87)
     const uint8_t tritonCfg[12] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
@@ -123,8 +130,6 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
-    // Watchdog прошивки Triton сам возвращает Lizard Mode после закрытия программы —
-    // не отправляем 0x8E / 0xB1, чтобы не блокировать повторное подключение без перезагрузки геймпада
     (void)gamepad;
     for (SDL_hid_device* h : g_valveHandles) {
         if (h) SDL_hid_close(h);
@@ -135,12 +140,13 @@ void RestoreLizardMode(SDL_Gamepad* gamepad) {
 }
 
 void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
+    (void)amplitude;
     if (!gamepad) return;
     TritonHapticPulsePacket pkt{};
     pkt.report_id    = 0x81; // ID_OUT_REPORT_HAPTIC_PULSE
     pkt.side         = (pad == 1) ? 0x01 : ((pad == 0) ? 0x02 : 0x03);
     pkt.on_us        = (period > 0) ? period : 900;
-    pkt.off_us       = 1800; // Пауза между импульсами для чёткого двойного щелчка
+    pkt.off_us       = 1800;
     pkt.repeat_count = (count > 0) ? count : 1;
     SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
 }
@@ -159,9 +165,27 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
 }
 
 void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons) {
-    outLeftTouch = false;
-    outRightTouch = false;
-    if (outRawButtons) *outRawButtons = 0;
+    EnsureValveHandles();
+
+    unsigned char buf[64] = {0};
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (!h) continue;
+        int n = 0;
+        while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
+            if (n >= 6) {
+                uint32_t btns = static_cast<uint32_t>(buf[2]) |
+                                (static_cast<uint32_t>(buf[3]) << 8) |
+                                (static_cast<uint32_t>(buf[4]) << 16) |
+                                (static_cast<uint32_t>(buf[5]) << 24);
+                g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
+                g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
+                if (outRawButtons) *outRawButtons = btns;
+            }
+        }
+    }
+
+    outLeftTouch = g_lastLeftCap;
+    outRightTouch = g_lastRightCap;
 }
 
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
