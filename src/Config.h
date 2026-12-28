@@ -23,6 +23,7 @@ struct ProfileSettings {
     float rightPadSens = 1200.0f;
     float leftPadSens = 1200.0f;
     float leftPadDeadzone = 0.35f;
+    bool disableLeftPadInGame = false;
 
     // Стики
     float leftStickDeadzone = 0.10f;
@@ -41,6 +42,7 @@ struct ProfileSettings {
     bool invertGyroY = false;
 
     void ResetTrackpads(bool isGame) {
+        if (isGame) disableLeftPadInGame = false;
         rightPadSens = isGame ? 1600.0f : 1200.0f;
         leftPadSens = 1200.0f;
         leftPadDeadzone = 0.35f;
