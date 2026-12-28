@@ -105,7 +105,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Ошибка создания Xbox 360", "ViGEmBus активен (Xbox 360)",
 
         "ВЫБОР И НАСТРОЙКА ПРОФИЛЯ", "РАБОЧИЙ СТОЛ", "Левый: Скролл | Правый: Мышь | Гиро: Мышь",
-        "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Автосохранение включено",
+        "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Настройки сохраняются автоматически при изменении",
 
         "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Диагностика",
         "АКТИВЕН", "НЕ АКТИВЕН", "Сбросить по умолчанию",
@@ -152,7 +152,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Failed to attach Xbox 360", "ViGEmBus active (Xbox 360)",
 
         "SELECT & CONFIGURE PROFILE", "DESKTOP MODE", "Left: Scroll | Right: Mouse | Gyro: Mouse",
-        "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Auto-save active",
+        "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Settings are saved automatically when changed",
 
         "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Diagnostics",
         "ACTIVE", "INACTIVE", "Reset to Defaults",
