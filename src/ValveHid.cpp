@@ -6,6 +6,9 @@
 #include <string>
 #include <cstring>
 #include <algorithm>
+#include <setupapi.h>
+#include <cfgmgr32.h>
+#include <shlobj.h>
 
 namespace ValveHid {
 
@@ -64,6 +67,7 @@ static void EnsureInitialized() {
     if (devs) SDL_hid_free_enumeration(devs);
 }
 
+
 std::vector<ValveHidInterfaceInfo> EnumerateDevices() {
     std::vector<ValveHidInterfaceInfo> list;
     SDL_hid_device_info* devs = SDL_hid_enumerate(TritonProtocol::VID, 0x0000);
@@ -113,6 +117,46 @@ static bool SendFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, co
         return SDL_SendGamepadEffect(gamepad, buf65, 64);
     }
     return false;
+}
+
+bool RestartValveUsbTree() {
+    if (!IsUserAnAdmin()) return false;
+
+    HDEVINFO devInfo = SetupDiGetClassDevsW(nullptr, L"USB", nullptr, DIGCF_PRESENT | DIGCF_ALLCLASSES);
+    if (devInfo == INVALID_HANDLE_VALUE) return false;
+
+    bool restarted = false;
+    SP_DEVINFO_DATA devData{};
+    devData.cbSize = sizeof(SP_DEVINFO_DATA);
+
+    for (DWORD i = 0; SetupDiEnumDeviceInfo(devInfo, i, &devData); ++i) {
+        wchar_t hwId[1024] = { 0 };
+        if (!SetupDiGetDeviceRegistryPropertyW(devInfo, &devData, SPDRP_HARDWAREID, nullptr,
+            reinterpret_cast<PBYTE>(hwId), sizeof(hwId), nullptr)) {
+            continue;
+        }
+
+        // Ищем составное USB-устройство донгла или проводного геймпада Valve (VID_28DE)
+        // Пропускаем дочерние интерфейсы (&MI_), перезапускаем именно корневой USB-узел!
+        std::wstring idStr(hwId);
+        if (idStr.find(L"VID_28DE") != std::wstring::npos && idStr.find(L"&MI_") == std::wstring::npos) {
+            SP_PROPCHANGE_PARAMS params{};
+            params.ClassInstallHeader.cbSize = sizeof(SP_CLASSINSTALL_HEADER);
+            params.ClassInstallHeader.InstallFunction = DIF_PROPERTYCHANGE;
+            params.StateChange = DICS_PROPCHANGE;
+            params.Scope = DICS_FLAG_CONFIGSPECIFIC;
+            params.HwProfile = 0;
+
+            if (SetupDiSetClassInstallParamsW(devInfo, &devData, &params.ClassInstallHeader, sizeof(params))) {
+                if (SetupDiCallClassInstaller(DIF_PROPERTYCHANGE, devInfo, &devData)) {
+                    restarted = true;
+                }
+            }
+        }
+    }
+
+    SetupDiDestroyDeviceInfoList(devInfo);
+    return restarted;
 }
 
 bool EnableFullMode(SDL_Gamepad* gamepad) {
