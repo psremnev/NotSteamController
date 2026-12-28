@@ -41,6 +41,10 @@ void AppConfig::Save(const std::string& path) const {
         out << p << "disableLeftPadInGame=" << (s.disableLeftPadInGame ? 1 : 0) << "\n";
         out << p << "rightPadGameMode=" << static_cast<int>(s.rightPadGameMode) << "\n";
         out << p << "gyroGameMode=" << static_cast<int>(s.gyroGameMode) << "\n";
+        out << p << "paddleL4=" << static_cast<int>(s.paddleL4) << "\n";
+        out << p << "paddleR4=" << static_cast<int>(s.paddleR4) << "\n";
+        out << p << "paddleL5=" << static_cast<int>(s.paddleL5) << "\n";
+        out << p << "paddleR5=" << static_cast<int>(s.paddleR5) << "\n";
     };
 
     out << "language=" << static_cast<int>(language) << "\n";
@@ -90,6 +94,10 @@ void AppConfig::Load(const std::string& path) {
         else if (k == "disableLeftPadInGame") s.disableLeftPadInGame = (std::stoi(val) != 0);
         else if (k == "rightPadGameMode") s.rightPadGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
         else if (k == "gyroGameMode") s.gyroGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
+        else if (k == "paddleL4") s.paddleL4 = static_cast<PaddleKeyAction>(std::stoi(val));
+        else if (k == "paddleR4") s.paddleR4 = static_cast<PaddleKeyAction>(std::stoi(val));
+        else if (k == "paddleL5") s.paddleL5 = static_cast<PaddleKeyAction>(std::stoi(val));
+        else if (k == "paddleR5") s.paddleR5 = static_cast<PaddleKeyAction>(std::stoi(val));
         return true;
     };
 
