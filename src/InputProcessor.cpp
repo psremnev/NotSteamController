@@ -484,20 +484,34 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     float ryOut = -telemetry.rightStickY * 32767.0f;
     ApplyRadialDeadzone(rxOut, ryOut, prof.rightStickDeadzone, prof.stickSensitivity);
 
-    // Правый трекпад в Игровом режиме -> Прицеливание мышью + тактильный отклик
+    // Правый трекпад в Игровом режиме -> Правый стик Xbox 360 (Joystick Mouse с анти-мёртвой зоной)
     if (telemetry.rightPadTouch) {
-        if (prevRightTouch_) {
+        if (prevRightTouch_ && dt > 0.0001f) {
             smoothRightX_ = smoothRightX_ * 0.45f + telemetry.rightPadX * 0.55f;
             smoothRightY_ = smoothRightY_ * 0.45f + telemetry.rightPadY * 0.55f;
+
             float rawDx = smoothRightX_ - prevRightX_;
-            float rawDy = smoothRightY_ - prevRightY_;
+            float rawDy = prevRightY_ - smoothRightY_; // Инверсия Y для стика (вверх = +)
             float dist = std::hypot(rawDx, rawDy);
+
             if (dist > 0.0012f) {
-                SendMouseMove(rawDx * prof.rightPadSens, rawDy * prof.rightPadSens);
+                float vx = rawDx / dt;
+                float vy = rawDy / dt;
+                // Масштабируем скорость пальца (prof.rightPadSens по умолчанию 1600) в отклонение стика
+                float padStickX = vx * (prof.rightPadSens * 14.0f);
+                float padStickY = vy * (prof.rightPadSens * 14.0f);
+                float padMag = std::hypot(padStickX, padStickY);
+                if (padMag > 50.0f) {
+                    float antiDeadzone = 7200.0f; // Преодолеваем мёртвую зону камеры в игре
+                    float scale = (padMag + antiDeadzone) / padMag;
+                    rxOut += padStickX * scale;
+                    ryOut += padStickY * scale;
+                }
+
                 hapticAccumRight_ += dist;
                 if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.035f) {
                     hapticAccumRight_ = 0.0f;
-                    SDL_RumbleGamepad(gamepad, 0, 14000, 12);
+                    ValveHid::TriggerHaptic(gamepad, 0, 0, 750, 1);
                 }
             }
             prevRightX_ = smoothRightX_;
