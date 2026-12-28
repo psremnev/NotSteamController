@@ -126,12 +126,14 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
-    const uint8_t tritonCfg[9] = {
+    // Отключаем Lizard Mode, отвязываем трекпады от мыши И принудительно включаем гироскоп + акселерометр (0x30 = 0x0018)!
+    const uint8_t tritonCfg[12] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
-        0x08, 0x07, 0x00  // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
+        0x08, 0x07, 0x00, // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
+        0x30, 0x18, 0x00  // SETTING_IMU_MODE = RAW_ACCEL | RAW_GYRO (0x0018)
     };
-    return SendValveFeatureReport(gamepad, 0x87, 9, tritonCfg);
+    return SendValveFeatureReport(gamepad, 0x87, 12, tritonCfg);
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
