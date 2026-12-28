@@ -53,6 +53,10 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
         if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
         if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
+        if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
+            AppConfig::ApplyWindowsStartup(processor.config.runAtStartup);
+            needSave = true;
+        }
 
         ImGui::Spacing();
         ImGui::Text("%s", tr.autoSleepLabel);
