@@ -15,7 +15,7 @@ enum class GyroActivationMode : int {
 
 enum class ChordAction : int {
     None = 0, PowerOffController = 1, ToggleProfile = 2, OnScreenKeyboard = 3,
-    Screenshot = 4, AltTab = 5, TaskManager = 6, SwitchToBluetooth = 7
+    Screenshot = 4, AltTab = 5, TaskManager = 6
 };
 
 struct ProfileSettings {
@@ -78,7 +78,7 @@ struct AppConfig {
     ChordAction chordSteamDDown = ChordAction::OnScreenKeyboard;
     ChordAction chordSteamDRight = ChordAction::AltTab;
     ChordAction chordLongPress = ChordAction::PowerOffController;
-    ChordAction chordSteamB = ChordAction::SwitchToBluetooth;
+    ChordAction chordSteamB = ChordAction::None;
 
     AppConfig() {
         desktop.ResetTrackpads(false);
@@ -102,7 +102,7 @@ struct AppConfig {
 
     void ResetHotkeys() {
         chordSteamY = ChordAction::PowerOffController;
-        chordSteamB = ChordAction::SwitchToBluetooth;
+        chordSteamB = ChordAction::None;
         chordSteamX = ChordAction::OnScreenKeyboard;
         chordSteamRB = ChordAction::Screenshot;
         chordSteamLB = ChordAction::ToggleProfile;
