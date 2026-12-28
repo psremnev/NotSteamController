@@ -566,5 +566,13 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     telemetry.outXboxRX = report.sThumbRX;
     telemetry.outXboxRY = report.sThumbRY;
     
+    static bool loggedFirstGyroOut = false;
+    if (telemetry.gyroActive && (std::abs(report.sThumbRX) > 100 || std::abs(report.sThumbRY) > 100) && !loggedFirstGyroOut) {
+        loggedFirstGyroOut = true;
+        ValveHid::LogDebug("FIRST GAME GYRO OUT -> RX=" + std::to_string(report.sThumbRX) +
+                           " RY=" + std::to_string(report.sThumbRY) +
+                           " vigem=" + std::to_string(vigemConnected_ ? 1 : 0));
+    }
+    
     vigem_target_x360_update(vigemClient_, x360Target_, report);
 }
