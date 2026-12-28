@@ -38,6 +38,7 @@ static std::vector<std::string> g_allFf00Paths;
 static bool g_handlesInitialized = false;
 static bool g_lastLeftCap = false;
 static bool g_lastRightCap = false;
+static LizardDebugStats g_dbgStats{};
 
 static void EnsureValveHandles() {
     if (g_handlesInitialized) return;
@@ -113,13 +114,6 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
     }
     return sent;
 }
-
-int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, uint8_t b2, bool) {
-    uint8_t payload[3] = { b0, b1, b2 };
-    return SendValveFeatureReport(nullptr, cmd, len, payload);
-}
-
-static LizardDebugStats g_dbgStats{};
 
 LizardDebugStats GetDebugStats() {
     g_dbgStats.openHandlesCount = static_cast<int>(g_valveHandles.size());
