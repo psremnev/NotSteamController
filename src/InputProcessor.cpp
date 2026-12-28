@@ -139,7 +139,7 @@ void InputProcessor::ExecuteChordAction(ChordAction action) {
     switch (action) {
         case ChordAction::None:
             break;
-        case ChordAction::PowerOff:
+        case ChordAction::PowerOffController:
             PowerOffController();
             break;
         case ChordAction::ToggleProfile:
@@ -280,7 +280,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         case GyroActivationMode::LeftBumperHold:
             telemetry.gyroActive = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
             break;
-        case GyroActivationMode::LeftTriggerPull:
+        case GyroActivationMode::LeftTriggerThreshold:
             telemetry.gyroActive = (telemetry.leftTrigger >= prof.leftTriggerThreshold);
             break;
         case GyroActivationMode::AlwaysOn:
