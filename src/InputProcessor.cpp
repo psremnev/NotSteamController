@@ -3,7 +3,6 @@
 #include <shellapi.h>
 #include <cmath>
 #include <algorithm>
-#include <dbt.h>
 
 InputProcessor::InputProcessor() {
     lastActivityTime_ = std::chrono::steady_clock::now();
@@ -43,9 +42,6 @@ bool InputProcessor::InitViGEm() {
     vigem_target_x360_register_notification(vigemClient_, x360Target_, &ViGEmNotificationCallback, this);
     vigemConnected_ = true;
     vigemErrorCode_ = 0;
-    if (config.currentMode == AppMode::Game) {
-        SendNotifyMessageW(HWND_BROADCAST, WM_DEVICECHANGE, DBT_DEVNODES_CHANGED, 0);
-    }
     return true;
 }
 
@@ -98,7 +94,6 @@ void InputProcessor::SetMode(AppMode mode, bool silent) {
 
     if (currentGamepad_ && mode == AppMode::Game) {
         EnableValveFullMode(true);
-        SendNotifyMessageW(HWND_BROADCAST, WM_DEVICECHANGE, DBT_DEVNODES_CHANGED, 0);
     }
 
     if (!silent) {
