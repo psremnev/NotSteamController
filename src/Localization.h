@@ -46,6 +46,7 @@ struct LangStrings {
     const char* leftPadDesktopScroll;
     const char* rightPadGameSens;
     const char* leftPadGameDpadDz;
+    const char* disableLeftPadGameLabel;
 
     // Стики
     const char* leftStickDeadzone;
@@ -111,6 +112,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
 
         "Правый трекпад: скорость курсора мыши", "Левый трекпад: скорость колеса прокрутки",
         "Правый трекпад: чувствительность правого стика", "Левый трекпад: мёртвая зона крестовины (D-Pad)",
+        "Отключить левый трекпад (D-Pad) в игровом режиме",
 
         "Мёртвая зона левого стика", "Мёртвая зона правого стика", "Множитель чувствительности стиков",
 
@@ -156,7 +158,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Turn Off Controller Now", "Closing window minimizes to tray. Use tray icon to exit.",
 
         "Right Trackpad: Mouse Cursor Speed", "Left Trackpad: Scroll Wheel Speed",
-        "Right Trackpad: Right Stick Sensitivity", "Left Trackpad: D-Pad Deadzone",
+        "Right Trackpad: Right Stick Sensitivity", "Left Trackpad: D-Pad Deadzone", "Disable Left Trackpad (D-Pad) in Game Mode",
 
         "Left Stick Deadzone", "Right Stick Deadzone", "Stick Sensitivity Multiplier",
 
