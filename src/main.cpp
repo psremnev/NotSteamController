@@ -45,13 +45,18 @@ LRESULT WINAPI OsdWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         RECT rc{};
         GetClientRect(hWnd, &rc);
 
+        // Заливаем углы ключевым цветом прозрачности RGB(1, 2, 3)
+        HBRUSH keyBrush = CreateSolidBrush(RGB(1, 2, 3));
+        FillRect(hdc, &rc, keyBrush);
+        DeleteObject(keyBrush);
+
         bool isGame = (g_osdMode == AppMode::Game);
         HBRUSH bgBrush = CreateSolidBrush(isGame ? RGB(22, 115, 82) : RGB(20, 95, 165));
         HPEN borderPen = CreatePen(PS_SOLID, 2, isGame ? RGB(65, 220, 155) : RGB(80, 180, 255));
         HGDIOBJ oldBrush = SelectObject(hdc, bgBrush);
         HGDIOBJ oldPen = SelectObject(hdc, borderPen);
 
-        RoundRect(hdc, rc.left + 1, rc.top + 1, rc.right - 1, rc.bottom - 1, 14, 14);
+        RoundRect(hdc, rc.left + 1, rc.top + 1, rc.right - 1, rc.bottom - 1, 18, 18);
 
         SelectObject(hdc, oldPen);
         SelectObject(hdc, oldBrush);
@@ -60,7 +65,7 @@ LRESULT WINAPI OsdWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, RGB(245, 250, 255));
-        HFONT hFont = CreateFontW(22, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+        HFONT hFont = CreateFontW(21, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
         HGDIOBJ oldFont = SelectObject(hdc, hFont);
 
@@ -84,9 +89,11 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 void ApplyDarkTitleBar(HWND hwnd) {
     BOOL useDark = TRUE;
-    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &useDark, sizeof(useDark));
-    COLORREF captionColor = RGB(15, 20, 28); // #0F141C в тон фона окна
-    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &captionColor, sizeof(captionColor));
+    DwmSetWindowAttribute(hwnd, 20, &useDark, sizeof(useDark));
+    DWORD cornerPref = 2; // DWMWCP_ROUND
+    DwmSetWindowAttribute(hwnd, 33, &cornerPref, sizeof(cornerPref));
+    COLORREF borderColor = RGB(45, 75, 115);
+    DwmSetWindowAttribute(hwnd, 34, &borderColor, sizeof(borderColor)); // DWMWA_BORDER_COLOR
 }
 
 void ApplySteamInputTheme() {
@@ -265,8 +272,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
     int posY = workArea.top  + ((workArea.bottom - workArea.top) - winH) / 2;
 
-    HWND hwnd = CreateWindowW(wc.lpszClassName, L"NotSteamController",
-        WS_OVERLAPPEDWINDOW,
+    HWND hwnd = CreateWindowExW(
+        WS_EX_TOPMOST,
+        wc.lpszClassName, AppInfo::NameW,
+        WS_POPUP,
         posX, posY, winW, winH, nullptr, nullptr, wc.hInstance, nullptr);
 
     ApplyDarkTitleBar(hwnd);
@@ -290,7 +299,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE,
         osdWc.lpszClassName, L"", WS_POPUP,
         osdX, osdY, osdW, osdH, nullptr, nullptr, hInstance, nullptr);
-    SetLayeredWindowAttributes(g_osdHwnd, 0, 235, LWA_ALPHA);
+    SetLayeredWindowAttributes(g_osdHwnd, RGB(1, 2, 3), 238, LWA_COLORKEY | LWA_ALPHA);
     
     ShowWindow(hwnd, SW_SHOWDEFAULT);
     UpdateWindow(hwnd);
@@ -511,10 +520,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 ImGui::Button(gpOk ? tr.statusActiveBadge : tr.statusInactiveBadge);
                 ImGui::PopStyleColor(3);
 
-                // Выбор языка справа в одну линию
-                float langComboW = 160.0f;
+                // Выбор языка и кнопка скрытия в трей справа в одну линию
+                float closeBtnW = 42.0f;
+                float spacingW = ImGui::GetStyle().ItemSpacing.x;
+                float langComboW = 150.0f;
                 float langLabelW = ImGui::CalcTextSize(tr.languageLabel).x + 10.0f;
-                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langComboW - langLabelW);
+                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langComboW - langLabelW - closeBtnW - spacingW);
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextDisabled("%s", tr.languageLabel);
                 ImGui::SameLine();
@@ -526,12 +537,28 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     g_currentLang = processor.config.language;
                     needSave = true;
                 }
+
+                ImGui::SameLine();
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.16f, 0.18f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.75f, 0.20f, 0.22f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.85f, 0.24f, 0.26f, 1.0f));
+                if (ImGui::Button("X##HideToTray", ImVec2(closeBtnW, 0))) {
+                    ShowWindow(hwnd, SW_HIDE);
+                }
+                ImGui::PopStyleColor(3);
+
+                // Перетаскивание безрамочного окна мышью за пустую область верхней шапки
+                if (ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                    !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                    ReleaseCapture();
+                    SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+                }
             }
             ImGui::EndChild();
             ImGui::PopStyleVar();
 
             ImGui::Spacing();
-
+            
             // 2. КАРТОЧКА ВЫБОРА ПРОФИЛЯ
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
             ImGui::BeginChild("ProfileSelectorBox", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
