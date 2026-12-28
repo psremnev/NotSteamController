@@ -203,9 +203,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, hInstance, g_appIcon, nullptr, nullptr, nullptr, AppInfo::WndClass, g_appIcon };
     RegisterClassExW(&wc);
 
-    HWND hwnd = CreateWindowW(wc.lpszClassName, AppInfo::NameW,
-        WS_OVERLAPPEDWINDOW,
-        80, 50, 1140, 740, nullptr, nullptr, wc.hInstance, nullptr);
+    int winW = 1040;
+    int winH = 820;
+    RECT workArea{};
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
+    int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
+    int posY = workArea.top  + ((workArea.bottom - workArea.top) - winH) / 2;
+
+    HWND hwnd = CreateWindowW(wc.lpszClassName, L"NotSteamController",
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+        posX, posY, winW, winH, nullptr, nullptr, wc.hInstance, nullptr);
 
     ApplyDarkTitleBar(hwnd);
     SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_appIcon));
