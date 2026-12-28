@@ -415,9 +415,11 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rClick, prevRightPadClick_);
     SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, lClick, prevLeftPadClick_);
 
+    // Гироскоп в Игровом режиме -> Доводка прицела мышью (усиленный множитель для 3D-камеры)
     if (telemetry.gyroActive) {
-        float dx = -telemetry.gyroYaw * prof.gyroSens;
-        float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
+        float gameGyroScale = prof.gyroSens * 4.5f;
+        float dx = -telemetry.gyroYaw * gameGyroScale;
+        float dy = -telemetry.gyroPitch * gameGyroScale * (prof.invertGyroY ? -1.0f : 1.0f);
         SendMouseMove(dx, dy);
     }
 }
