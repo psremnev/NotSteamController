@@ -350,6 +350,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     };
     tryAttachExistingGamepad();
     processor.InitViGEm();
+
+    if (processor.config.currentMode == AppMode::Game) {
+        ValveHid::RestartValveUsbTree();
+    }
     
     auto lastTime = std::chrono::steady_clock::now();
     float hidKeepAliveTimer = 0.0f;
