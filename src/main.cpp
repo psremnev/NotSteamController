@@ -475,6 +475,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     processor.config.Save();
+    if (activeGamepad) {
+        ValveHid::RestoreLizardMode(activeGamepad);
+        SDL_CloseGamepad(activeGamepad);
+    }
     if (activeGamepad) SDL_CloseGamepad(activeGamepad);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
