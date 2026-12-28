@@ -77,6 +77,67 @@ void InputProcessor::EnableValveFullMode(bool resetConfirmation) {
     }
 }
 
+void InputProcessor::PlayStartupChime() {
+    chimeQueue_.clear();
+    chimeWaitTimer_ = 0.0f;
+
+    switch (config.startupChime) {
+        case StartupChimeType::None:
+            break;
+
+        case StartupChimeType::SteamClassic:
+            chimeQueue_ = {
+                { 523,  95, 0.11f }, // C5
+                { 784,  95, 0.11f }, // G5
+                { 1046, 160, 0.18f } // C6
+            };
+            break;
+
+        case StartupChimeType::ValveBass:
+            chimeQueue_ = {
+                { 147, 220, 0.25f }, // D3
+                { 110, 380, 0.40f }  // A2
+            };
+            break;
+
+        case StartupChimeType::Mario:
+            chimeQueue_ = {
+                { 659, 85, 0.11f },  // E5
+                { 659, 85, 0.18f },  // E5
+                { 659, 85, 0.18f },  // E5
+                { 523, 85, 0.11f },  // C5
+                { 659, 95, 0.19f },  // E5
+                { 784, 150, 0.18f }  // G5
+            };
+            break;
+
+        case StartupChimeType::SilentHillRadio:
+            // Имитация треска и помех карманного радио из Silent Hill
+            chimeQueue_ = {
+                { 95,  35, 0.045f },
+                { 130, 25, 0.035f },
+                { 80,  45, 0.060f },
+                { 145, 25, 0.030f },
+                { 110, 40, 0.050f },
+                { 75,  55, 0.070f },
+                { 135, 30, 0.035f },
+                { 90,  45, 0.055f },
+                { 120, 30, 0.040f },
+                { 82,  65, 0.080f }
+            };
+            break;
+
+        case StartupChimeType::HalfLifeHEV:
+            chimeQueue_ = {
+                { 349, 85, 0.10f },  // F4
+                { 440, 85, 0.10f },  // A4
+                { 523, 85, 0.10f },  // C5
+                { 698, 170, 0.19f }  // F5
+            };
+            break;
+    }
+}
+
 void InputProcessor::PowerOffController() {
     if (config.soundFeedback) {
         ValveHid::PlayControllerTone(currentGamepad_, 247, 85);
@@ -215,7 +276,18 @@ void InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
 
 void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     currentGamepad_ = gamepad;
-
+    
+    if (!chimeQueue_.empty()) {
+        if (chimeWaitTimer_ > 0.0f) {
+            chimeWaitTimer_ -= dt;
+        } else {
+            ChimeNote note = chimeQueue_.front();
+            chimeQueue_.erase(chimeQueue_.begin());
+            ValveHid::PlayControllerTone(gamepad, note.freqHz, note.durationMs);
+            chimeWaitTimer_ = note.pauseAfterSec;
+        }
+    }
+    
     if (!valveFullModeConfirmed_) {
         valveRetryTimer_ += dt;
         if (valveRetryTimer_ >= 0.4f) {
