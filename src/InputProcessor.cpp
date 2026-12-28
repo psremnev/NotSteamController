@@ -493,19 +493,46 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))      report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))     report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
-    // Левый трекпад в Игровом режиме -> D-Pad с мягким одиночным тактильным щелчком
+    // Левый трекпад в Игровом режиме -> D-Pad с гистерезисом, антидребезгом и мощным откликом как в Lizard Mode
+    if (dpadRepeatCooldown_ > 0.0f) {
+        dpadRepeatCooldown_ -= dt;
+    }
+
     uint8_t curDpadMask = 0;
     if (!prof.disableLeftPadInGame && telemetry.leftPadTouch) {
         float nx = (telemetry.leftPadX - 0.5f) * 2.0f;
         float ny = (telemetry.leftPadY - 0.5f) * 2.0f;
-        float dz = prof.leftPadDeadzone;
-        if (ny < -dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_UP;    curDpadMask |= 0x01; }
-        if (ny >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;  curDpadMask |= 0x02; }
-        if (nx < -dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;  curDpadMask |= 0x04; }
-        if (nx >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT; curDpadMask |= 0x08; }
+        float dzEnter = prof.leftPadDeadzone;
+        float dzExit  = prof.leftPadDeadzone * 0.72f; // Гистерезис: отпускаем только при возврате глубже к центру
+
+        float thUp    = (prevLeftDpadMask_ & 0x01) ? dzExit : dzEnter;
+        float thDown  = (prevLeftDpadMask_ & 0x02) ? dzExit : dzEnter;
+        float thLeft  = (prevLeftDpadMask_ & 0x04) ? dzExit : dzEnter;
+        float thRight = (prevLeftDpadMask_ & 0x08) ? dzExit : dzEnter;
+
+        if (ny < -thUp)    { report.wButtons |= XUSB_GAMEPAD_DPAD_UP;    curDpadMask |= 0x01; }
+        if (ny >  thDown)  { report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;  curDpadMask |= 0x02; }
+        if (nx < -thLeft)  { report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;  curDpadMask |= 0x04; }
+        if (nx >  thRight) { report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT; curDpadMask |= 0x08; }
     }
-    if (curDpadMask != 0 && curDpadMask != prevLeftDpadMask_ && config.enableTrackpadHaptics) {
-        ValveHid::TriggerHaptic(gamepad, 1, 280, 1);
+
+    uint8_t newlyPressedDpad = curDpadMask & ~prevLeftDpadMask_;
+    if (newlyPressedDpad != 0) {
+        // Подавляем повторное срабатывание того же направления быстрее 75 мс
+        if (newlyPressedDpad == lastDpadDir_ && dpadRepeatCooldown_ > 0.0f) {
+            curDpadMask = prevLeftDpadMask_;
+            report.wButtons &= ~(XUSB_GAMEPAD_DPAD_UP | XUSB_GAMEPAD_DPAD_DOWN | XUSB_GAMEPAD_DPAD_LEFT | XUSB_GAMEPAD_DPAD_RIGHT);
+            if (curDpadMask & 0x01) report.wButtons |= XUSB_GAMEPAD_DPAD_UP;
+            if (curDpadMask & 0x02) report.wButtons |= XUSB_GAMEPAD_DPAD_DOWN;
+            if (curDpadMask & 0x04) report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;
+            if (curDpadMask & 0x08) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
+        } else {
+            lastDpadDir_ = newlyPressedDpad;
+            dpadRepeatCooldown_ = 0.075f;
+            if (config.enableTrackpadHaptics) {
+                ValveHid::TriggerHaptic(gamepad, 1, 1350, 1);
+            }
+        }
     }
     prevLeftDpadMask_ = curDpadMask;
 
