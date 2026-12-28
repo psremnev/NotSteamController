@@ -33,6 +33,8 @@ public:
     bool InitViGEm();
     bool IsViGEmConnected() const { return vigemConnected_; }
     uint8_t prevLeftDpadMask_ = 0;
+    int outXboxRX = 0, outXboxRY = 0;
+    int outXboxLX = 0, outXboxLY = 0;
     DriverStatus GetDriverStatus() const { return driverStatus_; }
 
     void EnableValveFullMode();
