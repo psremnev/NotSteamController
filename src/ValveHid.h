@@ -42,6 +42,5 @@ namespace ValveHid {
     void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude = 300, uint16_t period = 1000, uint16_t count = 1);
     void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t amplitude = 1800);
     void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons = nullptr);
-    void SwitchToBluetooth(SDL_Gamepad* gamepad);
     void PowerOffController(SDL_Gamepad* gamepad);
 }
