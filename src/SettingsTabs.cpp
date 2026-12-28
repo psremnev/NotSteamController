@@ -95,9 +95,14 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::SetNextItemWidth(-1);
             if (ImGui::SliderFloat("##TpScroll", &prof.leftPadSens, 200.0f, 3500.0f, "%.0f")) needSave = true;
         } else {
+            ImGui::Spacing();
+            if (ImGui::Checkbox(tr.disableLeftPadGameLabel, &prof.disableLeftPadInGame)) needSave = true;
+
+            ImGui::BeginDisabled(prof.disableLeftPadInGame);
             ImGui::Text("%s", tr.leftPadGameDpadDz);
             ImGui::SetNextItemWidth(-1);
             if (ImGui::SliderFloat("##TpDpadDz", &prof.leftPadDeadzone, 0.15f, 0.65f, "%.2f")) needSave = true;
+            ImGui::EndDisabled();
         }
         ImGui::EndChild();
         ImGui::PopStyleVar();
