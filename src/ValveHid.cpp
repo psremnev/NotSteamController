@@ -119,16 +119,19 @@ bool EnableFullMode(SDL_Gamepad* gamepad) {
     CloseAllHandles();
     EnsureInitialized();
 
-    // 1. Будим статус беспроводного соединения донгла и переводим контроллер в активный режим
+    // 1. Очищаем аппаратные привязки Lizard Mode (ID_CLEAR_DIGITAL_MAPPINGS = 0x81)
+    SendFeatureReport(gamepad, 0x81, 0, nullptr);
+
+    // 2. Будим статус донгла и переводим контроллер в активный режим (0xB4 и 0x8D)
     SendFeatureReport(gamepad, TritonProtocol::CMD_DONGLE_STATE, 0, nullptr);
     const uint8_t normalMode[1] = { 0x00 };
     SendFeatureReport(gamepad, TritonProtocol::CMD_SET_MODE, 1, normalMode);
 
-    // 2. Отключаем аппаратную мышь/клавиатуру на донгле Puck
+    // 3. Отключаем аппаратную мышь на донгле Puck (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     SendFeatureReport(gamepad, TritonProtocol::CMD_DONGLE_CFG, 3, dongleCfg);
 
-    // 3. Отключаем Lizard Mode и эмуляцию мыши трекпадами (ровно 3 настройки, len = 9)
+    // 4. Отключаем Lizard Mode и привязку трекпадов к мыши (0x87)
     const uint8_t tritonCfg[9] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
