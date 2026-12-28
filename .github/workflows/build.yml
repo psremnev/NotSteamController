@@ -1,10 +1,8 @@
 name: Build Windows App & Installer
 
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
+ # push:
+ #   branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -15,41 +13,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Download SDL3 (VC x64)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "deps" | Out-Null
-          $sdlUrl = "https://github.com"
-          Invoke-WebRequest -Uri $sdlUrl -OutFile "deps\SDL3.zip"
-          Expand-Archive -Path "deps\SDL3.zip" -DestinationPath "deps" -Force
-          Move-Item -Path "deps\SDL3-3.2.8" -Destination "deps\SDL3" -Force
-
-      - name: Clone Dear ImGui & ViGEmClient
-        shell: pwsh
-        run: |
-          git clone --depth 1 --branch v1.91.8 https://github.com deps/imgui
-          git clone --depth 1 https://github.com deps/ViGEmClient
-
-      - name: Download ViGEmBus Driver Installer
-        shell: pwsh
-        run: |
-          $vigemUrl = "https://github.com"
-          Invoke-WebRequest -Uri $vigemUrl -OutFile "deps\ViGEmBus_1.22.0_x64_x86_arm64.exe"
-
-      - name: Configure CMake
-        shell: pwsh
-        run: |
-          cmake -B build -G "Visual Studio 17 2022" -A x64
-
-      - name: Build Release Executable
-        shell: pwsh
-        run: |
-          cmake --build build --config Release --parallel
-
-      - name: Generate App Icon for Installer
+      - name: Generate App Icon
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "installer" | Out-Null
@@ -94,27 +58,32 @@ jobs:
           dir2 = struct.pack("<BBBBHHII", 128, 128, 0, 0, 1, 32, len(img128), off2)
           with open("installer/app.ico", "wb") as f:
               f.write(header + dir1 + dir2 + img64 + img128)
-          '
 
-      - name: Build Inno Setup Installer
-        shell: pwsh
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Executable
+        run: cmake --build build --config Release --parallel
+
+      - name: Download ViGEmBus Driver Installer
         run: |
-          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          & $iscc "installer\installer.iss"
+          mkdir deps
+          $hostUrl = "https://github.com"
+          $driverPath = "/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe"
+          Invoke-WebRequest -Uri ($hostUrl + $driverPath) -OutFile "deps\ViGEmBus_1.22.0_x64_x86_arm64.exe"
 
-      - name: Package Portable Archive
-        shell: pwsh
+      - name: Build Setup Installer with Inno Setup
         run: |
-          New-Item -ItemType Directory -Force -Path "dist\portable" | Out-Null
-          Copy-Item "build\Release\NotSteamController.exe" -Destination "dist\portable\"
-          Copy-Item "deps\ViGEmBus_1.22.0_x64_x86_arm64.exe" -Destination "dist\portable\"
-          Compress-Archive -Path "dist\portable\*" -DestinationPath "dist\NotSteamController_Portable.zip" -Force
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\installer.iss
 
-      - name: Upload Build Artifacts
+      - name: Upload Setup Installer
         uses: actions/upload-artifact@v4
         with:
-          name: NotSteamController-Windows-x64
-          path: |
-            dist\NotSteamController_Setup.exe
-            dist\NotSteamController_Portable.zip
+          name: NotSteamController-Installer
+          path: dist/NotSteamController_Setup.exe
+
+      - name: Upload Portable Executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: NotSteamController-Portable
+          path: build/Release/NotSteamController.exe
