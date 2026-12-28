@@ -20,6 +20,11 @@ struct LangStrings {
     const char* profileGameDesc;
     const char* autoSaveNote;
 
+    const char* gameOutputModeLabel;
+    const char* gameOutputStick;
+    const char* gameOutputMouse;
+    const char* gameOutputDisabled;
+
     const char* tabGeneral;
     const char* tabTrackpads;
     const char* tabSticks;
@@ -139,7 +144,11 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "ПРОВЕРКА ВВОДА", "Триггеры (LT / RT)", "Трекпады и стики", "Гироскоп и ёмкостные датчики",
         "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
 
-        L"Открыть настройки", L"Выход"
+        L"Открыть настройки", L"Выход",
+        "Режим работы (Игровой профиль):",
+        "Правый стик (Xbox)",
+        "Мышь",
+        "Отключено"
     };
 
     static const LangStrings en = {
@@ -185,7 +194,11 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "INPUT VISUALIZER", "Triggers (LT / RT)", "Trackpads & Sticks", "Gyroscope & Capacitive Sensors",
         "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
 
-        L"Open Settings", L"Exit"
+        L"Open Settings", L"Exit",
+        "Output Mode (Game Profile):",
+        "Right Stick (Xbox)",
+        "Mouse",
+        "Disabled"
     };
 
     return (lang == AppLanguage::English) ? en : ru;
