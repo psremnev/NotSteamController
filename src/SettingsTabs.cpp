@@ -84,9 +84,24 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
         ImGui::BeginChild("TrackpadsLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+
+        if (!isDesktop) {
+            ImGui::Text("%s", tr.gameOutputModeLabel);
+            ImGui::SetNextItemWidth(-1);
+            const char* outModes[3] = { tr.gameOutputStick, tr.gameOutputMouse, tr.gameOutputDisabled };
+            int rpMode = static_cast<int>(prof.rightPadGameMode);
+            if (ImGui::Combo("##RightPadGameMode", &rpMode, outModes, 3)) {
+                prof.rightPadGameMode = static_cast<GameAimOutputMode>(rpMode);
+                needSave = true;
+            }
+            ImGui::Spacing();
+        }
+
+        ImGui::BeginDisabled(!isDesktop && prof.rightPadGameMode == GameAimOutputMode::Disabled);
         ImGui::Text("%s", tr.rightPadDesktopSens);
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("##TpMouse", &prof.rightPadSens, 300.0f, 4000.0f, "%.0f")) needSave = true;
+        ImGui::EndDisabled();
 
         ImGui::Spacing();
         if (isDesktop) {
@@ -174,12 +189,26 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-    // 5. ГИРОСКОП
+        // 5. ГИРОСКОП
     if (ImGui::BeginTabItem(tr.tabGyro)) {
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
         ImGui::BeginChild("GyroLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+
+        if (!isDesktop) {
+            ImGui::Text("%s", tr.gameOutputModeLabel);
+            ImGui::SetNextItemWidth(-1);
+            const char* outModes[3] = { tr.gameOutputStick, tr.gameOutputMouse, tr.gameOutputDisabled };
+            int gyroMode = static_cast<int>(prof.gyroGameMode);
+            if (ImGui::Combo("##GyroGameMode", &gyroMode, outModes, 3)) {
+                prof.gyroGameMode = static_cast<GameAimOutputMode>(gyroMode);
+                needSave = true;
+            }
+            ImGui::Spacing();
+        }
+
+        ImGui::BeginDisabled(!isDesktop && prof.gyroGameMode == GameAimOutputMode::Disabled);
         ImGui::Text("%s", tr.gyroActivationLabel);
         ImGui::SetNextItemWidth(-1);
         int gyroIdx = static_cast<int>(prof.gyroActivation);
@@ -202,6 +231,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::Text("%s", tr.gyroSensLabel);
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
+        ImGui::EndDisabled();
+
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
