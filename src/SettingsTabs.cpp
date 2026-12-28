@@ -9,10 +9,9 @@ namespace SettingsTabs {
 
 template <typename ResetFunc>
 static void DrawTabFooter(const char* resetLabel, const char* idSuffix, ResetFunc&& onReset, bool& needSave) {
-    const float footerHeight = 54.0f;
-    float targetY = ImGui::GetWindowHeight() - footerHeight;
-    if (ImGui::GetCursorPosY() < targetY) {
-        ImGui::SetCursorPosY(targetY);
+    float footerTopY = ImGui::GetWindowContentRegionMax().y - 44.0f;
+    if (ImGui::GetCursorPosY() < footerTopY) {
+        ImGui::SetCursorPosY(footerTopY);
     }
 
     ImGui::Separator();
@@ -24,7 +23,7 @@ static void DrawTabFooter(const char* resetLabel, const char* idSuffix, ResetFun
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.38f, 0.20f, 0.22f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.50f, 0.22f, 0.25f, 1.0f));
     std::string btnId = std::string(resetLabel) + "##" + idSuffix;
-    if (ImGui::Button(btnId.c_str(), ImVec2(btnWidth, 36))) {
+    if (ImGui::Button(btnId.c_str(), ImVec2(btnWidth, 34))) {
         onReset();
         needSave = true;
     }
