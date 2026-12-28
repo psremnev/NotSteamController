@@ -106,7 +106,10 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
     }
 
     if (gamepad) {
-        SDL_SendGamepadEffect(gamepad, buf65, 65);
+        // Драйвер SDL_hidapi_steam_triton принимает ровно 64 байта (HID_FEATURE_REPORT_BYTES = 64)
+        if (SDL_SendGamepadEffect(gamepad, buf65, 64)) {
+            g_dbgStats.sdlEffectOk++;
+        }
     }
     return sent;
 }
