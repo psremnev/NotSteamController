@@ -58,7 +58,6 @@ add_executable(${PROJECT_NAME} WIN32
     src/ValveHid.cpp
     src/Visualizer.cpp
     src/SettingsTabs.cpp
-    src/DiagnosticsTab.cpp
     src/InputProcessor.cpp
     ${APP_RC_FILE}
     ${imgui_SOURCE_DIR}/imgui.cpp
