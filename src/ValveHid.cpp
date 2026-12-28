@@ -114,14 +114,18 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
 }
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
-    // Открываем интерфейсы только один раз; при повторном вызове из таймера используем уже открытые пути
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (h) SDL_hid_close(h);
+    }
+    g_valveHandles.clear();
+    g_allFf00Paths.clear();
+    g_handlesInitialized = false;
+
     EnsureValveHandles();
 
-    // Отключаем аппаратную мышь на управляющем канале донгла IF:6 (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
-    // Отключаем Lizard Mode и привязку трекпадов к мыши (0x87)
     const uint8_t tritonCfg[9] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
