@@ -44,6 +44,7 @@ struct ProfileSettings {
     float leftTriggerThreshold = 0.15f;
     float rightTriggerThreshold = 0.15f;
     bool hairTriggerMode = false;
+    bool triggerHaptics = false;
 
     // Гироскоп
     GyroActivationMode gyroActivation = GyroActivationMode::RightStickTouch;
