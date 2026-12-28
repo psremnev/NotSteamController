@@ -278,15 +278,10 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &telemetry.leftPadTouch, &telemetry.leftPadX, &telemetry.leftPadY, &lp);
     SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &telemetry.rightPadTouch, &telemetry.rightPadX, &telemetry.rightPadY, &rp);
 
-    // Ёмкостные датчики стиков напрямую из SDL3 (драйвер SDL_hidapi_steam_triton)
+    // Ёмкостные датчики стиков напрямую из сырого потока Valve
     telemetry.leftStickTouch = false;
     telemetry.rightStickTouch = false;
-    SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
-    if (joy) {
-        int nBtns = SDL_GetNumJoystickButtons(joy);
-        if (nBtns > 19 && SDL_GetJoystickButton(joy, 19)) telemetry.rightStickTouch = true;
-        if (nBtns > 20 && SDL_GetJoystickButton(joy, 20)) telemetry.leftStickTouch = true;
-    }
+    ValveHid::PollStickCapacitiveTouch(telemetry.leftStickTouch, telemetry.rightStickTouch);
 
     float gyro[3] = {0.0f, 0.0f, 0.0f};
     if (SDL_GetGamepadSensorData(gamepad, SDL_SENSOR_GYRO, gyro, 3)) {
