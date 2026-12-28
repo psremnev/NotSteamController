@@ -112,21 +112,70 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
     return SendValveFeatureReport(nullptr, cmd, len, payload);
 }
 
-int EnableFullMode(SDL_Gamepad* gamepad) {
+static LizardDebugStats g_dbgStats{};
+
+LizardDebugStats GetDebugStats() {
+    g_dbgStats.openHandlesCount = static_cast<int>(g_valveHandles.size());
+    g_dbgStats.ff00PathsCount = static_cast<int>(g_allFf00Paths.size());
+    return g_dbgStats;
+}
+
+static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
     EnsureValveHandles();
 
-    // Отключаем аппаратную мышь на управляющем канале донгла IF:6 (0xB1)
-    const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
-    SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
+    unsigned char buf65[65] = { 0 };
+    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // 0x01
+    buf65[1] = cmd;
+    buf65[2] = len;
+    if (payload && len > 0) {
+        std::memcpy(&buf65[3], payload, std::min<uint8_t>(len, 62));
+    }
 
-    // Отключаем Lizard Mode, привязку трекпадов к мыши и удерживаем включённым гироскоп (0x87)
-    const uint8_t tritonCfg[12] = {
+    int sent = 0;
+    for (const auto& path : g_allFf00Paths) {
+        HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (h == INVALID_HANDLE_VALUE) {
+            h = CreateFileA(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        }
+        if (h != INVALID_HANDLE_VALUE) {
+            if (HidD_SetFeature(h, buf65, 65)) sent++;
+            CloseHandle(h);
+        }
+    }
+
+    if (gamepad) {
+        if (SDL_SendGamepadEffect(gamepad, buf65, 65)) {
+            g_dbgStats.sdlEffectOk++;
+        }
+    }
+    return sent;
+}
+
+int EnableFullMode(SDL_Gamepad* gamepad) {
+    g_dbgStats.fullModeCalls++;
+
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (h) SDL_hid_close(h);
+    }
+    g_valveHandles.clear();
+    g_allFf00Paths.clear();
+    g_handlesInitialized = false;
+
+    EnsureValveHandles();
+
+    // 1. Отключаем аппаратную мышь на донгле Puck (0xB1)
+    const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
+    g_dbgStats.lastDongleSent = SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
+
+    // 2. Ровно 3 настройки (len = 9), которые гарантированно принимала прошивка Triton!
+    const uint8_t tritonCfg[9] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
-        0x08, 0x07, 0x00, // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
-        0x30, 0x18, 0x00  // SETTING_IMU_MODE = RAW_ACCEL | RAW_GYRO (0x0018)
+        0x08, 0x07, 0x00  // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
     };
-    return SendValveFeatureReport(gamepad, 0x87, 12, tritonCfg);
+    g_dbgStats.lastTritonSent = SendValveFeatureReport(gamepad, 0x87, 9, tritonCfg);
+    return g_dbgStats.lastTritonSent;
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
