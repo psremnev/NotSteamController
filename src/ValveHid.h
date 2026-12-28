@@ -53,4 +53,5 @@ namespace ValveHid {
     void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t amplitude = 1800);
     void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons = nullptr);
     void PowerOffController(SDL_Gamepad* gamepad);
+    void LogDebug(const std::string& msg);
 }
