@@ -7,6 +7,10 @@
 #include <cstring>
 #include <algorithm>
 
+#include <fstream>
+#include <chrono>
+#include <cstdio>
+
 namespace ValveHid {
 
 #pragma pack(push, 1)
@@ -110,6 +114,23 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
 int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, uint8_t b2, bool) {
     uint8_t payload[3] = { b0, b1, b2 };
     return SendValveFeatureReport(nullptr, cmd, len, payload);
+}
+
+void LogDebug(const std::string& msg) {
+    char path[MAX_PATH] = { 0 };
+    GetModuleFileNameA(nullptr, path, MAX_PATH);
+    std::string logPath(path);
+    size_t pos = logPath.find_last_of("\\/");
+    logPath = (pos != std::string::npos) ? logPath.substr(0, pos + 1) + "triton_debug.log" : "triton_debug.log";
+
+    std::ofstream out(logPath, std::ios::app);
+    if (!out.is_open()) return;
+
+    SYSTEMTIME st{};
+    GetLocalTime(&st);
+    char ts[64];
+    std::snprintf(ts, sizeof(ts), "[%02d:%02d:%02d.%03d] ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
+    out << ts << msg << "\n";
 }
 
 static LizardDebugStats g_dbgStats{};
