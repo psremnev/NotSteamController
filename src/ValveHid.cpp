@@ -131,11 +131,18 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
     g_pathsInitialized = false;
     EnsureFf00Paths();
 
-    // Отключаем аппаратную мышь на донгле Puck (0xB1)
+    // 1. Будим статус беспроводного соединения на донгле Puck (ID_DONGLE_GET_WIRELESS_STATE = 0xB4)
+    SendValveFeatureReport(gamepad, 0xB4, 0, nullptr);
+
+    // 2. Переключаем контроллер в активный режим (ID_SET_CONTROLLER_MODE = 0x8D, mode = 0)
+    const uint8_t ctrlMode[1] = { 0x00 };
+    SendValveFeatureReport(gamepad, 0x8D, 1, ctrlMode);
+
+    // 3. Отключаем аппаратную мышь на донгле Puck (0xB1)
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     g_dbgStats.lastDongleSent = SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
-    // Отключаем Lizard Mode и привязку трекпадов к мыши (0x87)
+    // 4. Отключаем Lizard Mode и привязку трекпадов к мыши (0x87)
     const uint8_t tritonCfg[9] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
