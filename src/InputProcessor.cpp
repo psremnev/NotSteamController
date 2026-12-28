@@ -529,5 +529,10 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     report.sThumbRX = static_cast<SHORT>(std::clamp(rxOut, -32768.0f, 32767.0f));
     report.sThumbRY = static_cast<SHORT>(std::clamp(ryOut, -32768.0f, 32767.0f));
 
+    telemetry.outXboxLX = report.sThumbLX;
+    telemetry.outXboxLY = report.sThumbLY;
+    telemetry.outXboxRX = report.sThumbRX;
+    telemetry.outXboxRY = report.sThumbRY;
+    
     vigem_target_x360_update(vigemClient_, x360Target_, report);
 }
