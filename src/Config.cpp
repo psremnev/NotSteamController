@@ -58,10 +58,6 @@ void AppConfig::Save(const std::string& path) const {
     out << "chordSteamX=" << static_cast<int>(chordSteamX) << "\n";
     out << "chordSteamRB=" << static_cast<int>(chordSteamRB) << "\n";
     out << "chordSteamLB=" << static_cast<int>(chordSteamLB) << "\n";
-    out << "chordSteamDUp=" << static_cast<int>(chordSteamDUp) << "\n";
-    out << "chordSteamDDown=" << static_cast<int>(chordSteamDDown) << "\n";
-    out << "chordSteamDRight=" << static_cast<int>(chordSteamDRight) << "\n";
-    out << "chordLongPress=" << static_cast<int>(chordLongPress) << "\n";
 }
 
 void AppConfig::Load(const std::string& path) {
@@ -112,10 +108,6 @@ void AppConfig::Load(const std::string& path) {
             else if (key == "chordSteamX") chordSteamX = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamRB") chordSteamRB = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamLB") chordSteamLB = static_cast<ChordAction>(std::stoi(val));
-            else if (key == "chordSteamDUp") chordSteamDUp = static_cast<ChordAction>(std::stoi(val));
-            else if (key == "chordSteamDDown") chordSteamDDown = static_cast<ChordAction>(std::stoi(val));
-            else if (key == "chordSteamDRight") chordSteamDRight = static_cast<ChordAction>(std::stoi(val));
-            else if (key == "chordLongPress") chordLongPress = static_cast<ChordAction>(std::stoi(val));
         } catch (...) {}
     }
 }
