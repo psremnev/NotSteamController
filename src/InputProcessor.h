@@ -43,7 +43,7 @@ public:
     void PowerOffController();
 
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
-    void SetMode(AppMode mode);
+    void SetMode(AppMode mode, bool silent = false);
     void ToggleMode();
     void ResetIdleTimer();
 
