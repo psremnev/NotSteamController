@@ -71,7 +71,6 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::Spacing();
         }
 
-        ImGui::TextDisabled("%s", tr.trayHint);
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
