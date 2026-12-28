@@ -88,7 +88,7 @@ void InputProcessor::SetMode(AppMode mode, bool silent) {
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
-    f (mode == AppMode::Game) {
+    if (mode == AppMode::Game) {
         if (currentGamepad_) {
             EnableValveFullMode(true);
         }
