@@ -94,13 +94,12 @@ struct LangStrings {
     const wchar_t* trayOpen;
     const wchar_t* trayExit;
 
-    // Режимы вывода, тактильный отклик триггеров и мелодии
+    // Режимы вывода, тактильный отклик триггеров, мелодии и USB
     const char* gameOutputModeLabel;
     const char* gameOutputStick;
     const char* gameOutputMouse;
     const char* gameOutputDisabled;
     const char* triggerHapticsLabel;
-
     const char* startupChimeLabel;
     const char* startupChimeOptions[8];
     const char* restartUsbStartupLabel;
@@ -144,7 +143,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)",
             "Экранная клавиатура (OSK)", "Скриншот (Изображения -> Снимки экрана)",
-            "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)"
+            "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)",
+            "Переподключить USB-донгл (для старых игр)"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
 
@@ -161,12 +161,16 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Мелодия при включении геймпада:",
         {
             "Без звука (Откл.)",
-            "Классическая Steam",
-            "Valve (Глубокий бас)",
+            "Классическая Steam (Мягкая)",
+            "Valve (Мягкий бас)",
             "Super Mario",
-            "Silent Hill (Радиопомехи)",
-            "Half-Life (Костюм HEV)"
-        }
+            "Silent Hill 1 (Радио)",
+            "Half-Life (Костюм HEV)",
+            "Zelda (Секрет)",
+            "Portal (Турель)"
+        },
+        "Переподключать USB-донгл при запуске (исправляет слот в старых играх, +5 сек)",
+        "Переподключить USB-донгл сейчас"
     };
 
     static const LangStrings en = {
@@ -205,7 +209,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)",
             "On-Screen Keyboard (OSK)", "Screenshot (Pictures -> Screenshots)",
-            "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)"
+            "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)",
+            "Reconnect USB Dongle (for legacy games)"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
 
@@ -222,12 +227,16 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Controller Connect Melody:",
         {
             "None (Silent)",
-            "Steam Classic",
-            "Valve Deep Bass",
+            "Steam Classic (Soft)",
+            "Valve (Soft Bass)",
             "Super Mario",
-            "Silent Hill (Radio Static)",
-            "Half-Life (HEV Suit)"
-        }
+            "Silent Hill 1 (Radio)",
+            "Half-Life (HEV Suit)",
+            "Zelda (Secret)",
+            "Portal (Turret)"
+        },
+        "Reconnect USB dongle on startup (fixes slot in legacy games, +5s)",
+        "Reconnect USB Dongle Now"
     };
 
     return (lang == AppLanguage::English) ? en : ru;
