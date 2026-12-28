@@ -32,7 +32,6 @@ public:
 
     bool InitViGEm();
     void ShutdownViGEm();
-    void ReconnectViGEm();
     bool IsViGEmReady() const { return vigemConnected_; }
     int GetViGEmErrorCode() const { return vigemErrorCode_; }
 
