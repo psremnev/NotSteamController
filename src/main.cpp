@@ -409,6 +409,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     bool needSave = false;
     bool wasGameBeforeOverlay = false;
 
+    int requestedTabIdx = -1;
+    bool prevUiLB = false;
+    bool prevUiRB = false;
+    
     while (g_appRunning) {
         MSG msg;
         while (PeekMessage(&msg, nullptr, 0U, 0U, PM_REMOVE)) {
@@ -493,6 +497,28 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
          // 2. Отрисовываем интерфейс только когда окно видимо
         bool curWindowVisible = (IsWindowVisible(hwnd) && !IsIconic(hwnd));
         if (curWindowVisible) {
+            int totalTabs = processor.config.showDiagnosticsTab ? 7 : 6;
+            static int currentTabIdx = 0;
+            if (currentTabIdx >= totalTabs) currentTabIdx = 0;
+
+            if (activeGamepad && !SDL_GetGamepadButton(activeGamepad, SDL_GAMEPAD_BUTTON_GUIDE)) {
+                bool lb = SDL_GetGamepadButton(activeGamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+                bool rb = SDL_GetGamepadButton(activeGamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+                if (lb && !prevUiLB) {
+                    currentTabIdx = (currentTabIdx - 1 + totalTabs) % totalTabs;
+                    requestedTabIdx = currentTabIdx;
+                }
+                if (rb && !prevUiRB) {
+                    currentTabIdx = (currentTabIdx + 1) % totalTabs;
+                    requestedTabIdx = currentTabIdx;
+                }
+                prevUiLB = lb;
+                prevUiRB = rb;
+            } else {
+                prevUiLB = false;
+                prevUiRB = false;
+            }
+            
             const auto& tr = GetStrings(processor.config.language);
 
             ImGui_ImplDX11_NewFrame();
@@ -506,29 +532,50 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar);
 
             // 1. ВЕРХНЯЯ ШАПКА: ТОЛЬКО КОНТРОЛЛЕР + БЕЙДЖ И ВЫБОР ЯЗЫКА
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 12));
-            ImGui::BeginChild("TopStatusBar", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 10));
+            ImGui::BeginChild("UnifiedTopBar", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             {
-                ImGui::AlignTextToFramePadding();
-                ImGui::Text("%s %s", tr.controllerLabel, activeGamepad ? SDL_GetGamepadName(activeGamepad) : tr.controllerDisconnected);
-                ImGui::SameLine();
-
+                // 1. Слева: Статус геймпада
                 bool gpOk = (activeGamepad != nullptr);
                 ImGui::PushStyleColor(ImGuiCol_Button, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
                 ImGui::PushStyleColor(ImGuiCol_ButtonActive, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
-                ImGui::Button(gpOk ? tr.statusActiveBadge : tr.statusInactiveBadge);
+                ImGui::Button(gpOk ? "Steam Controller" : tr.controllerDisconnected);
                 ImGui::PopStyleColor(3);
 
-                // Выбор языка и кнопка скрытия в трей справа в одну линию
-                float closeBtnW = 42.0f;
-                float spacingW = ImGui::GetStyle().ItemSpacing.x;
-                float langComboW = 150.0f;
-                float langLabelW = ImGui::CalcTextSize(tr.languageLabel).x + 10.0f;
-                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langComboW - langLabelW - closeBtnW - spacingW);
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextDisabled("%s", tr.languageLabel);
+                // 2. По центру: Компактный переключатель профилей
+                bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
+                float modeBtnW = 195.0f;
+                float centerStartX = (ImGui::GetWindowContentRegionMax().x - (modeBtnW * 2.0f + ImGui::GetStyle().ItemSpacing.x)) * 0.5f;
+                if (centerStartX > ImGui::GetCursorPosX() + 12.0f) {
+                    ImGui::SameLine(centerStartX);
+                } else {
+                    ImGui::SameLine();
+                }
+
+                ImGui::PushStyleColor(ImGuiCol_Button,        isDesktop ? ImVec4(0.10f, 0.52f, 0.88f, 1.00f) : ImVec4(0.13f, 0.17f, 0.23f, 1.00f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, isDesktop ? ImVec4(0.16f, 0.60f, 0.96f, 1.00f) : ImVec4(0.18f, 0.24f, 0.32f, 1.00f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.08f, 0.45f, 0.78f, 1.00f));
+                if (ImGui::Button(tr.profileDesktopTitle, ImVec2(modeBtnW, 0))) {
+                    processor.SetMode(AppMode::Desktop);
+                }
+                ImGui::PopStyleColor(3);
+
                 ImGui::SameLine();
+
+                ImGui::PushStyleColor(ImGuiCol_Button,        !isDesktop ? ImVec4(0.12f, 0.58f, 0.45f, 1.00f) : ImVec4(0.13f, 0.17f, 0.23f, 1.00f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, !isDesktop ? ImVec4(0.16f, 0.68f, 0.52f, 1.00f) : ImVec4(0.18f, 0.24f, 0.32f, 1.00f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.10f, 0.50f, 0.38f, 1.00f));
+                if (ImGui::Button(tr.profileGameTitle, ImVec2(modeBtnW, 0))) {
+                    processor.SetMode(AppMode::Game);
+                }
+                ImGui::PopStyleColor(3);
+
+                // 3. Справа: Язык и кнопка закрытия в трей
+                float closeBtnW = 38.0f;
+                float langComboW = 120.0f;
+                float spacingW = ImGui::GetStyle().ItemSpacing.x;
+                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - langComboW - closeBtnW - spacingW);
                 ImGui::SetNextItemWidth(langComboW);
                 const char* langNames[2] = { "Русский", "English" };
                 int langIdx = static_cast<int>(processor.config.language);
@@ -547,7 +594,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 }
                 ImGui::PopStyleColor(3);
 
-                // Перетаскивание безрамочного окна мышью за пустую область верхней шапки
+                // Перетаскивание окна за пустое место шапки
                 if (ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
                     !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                     ReleaseCapture();
@@ -597,9 +644,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
             ImGui::Spacing();
 
-            // 3. ВКЛАДКИ НАСТРОЕК + ВИЗУАЛИЗАТОРЫ + ДИАГНОСТИКА
-            SettingsTabs::Render(processor, activeGamepad != nullptr, tr, needSave);
-
+           // 3. ВКЛАДКИ НАСТРОЕК + ВИЗУАЛИЗАТОРЫ + ДИАГНОСТИКА
+            SettingsTabs::Render(processor, activeGamepad != nullptr, tr, needSave, requestedTabIdx, currentTabIdx);
+            requestedTabIdx = -1;
+            
             if (ImGui::IsAnyItemHovered()) {
                 ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             }
