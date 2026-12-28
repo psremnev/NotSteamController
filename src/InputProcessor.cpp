@@ -84,55 +84,65 @@ void InputProcessor::PlayStartupChime() {
     switch (config.startupChime) {
         case StartupChimeType::None:
             break;
-
         case StartupChimeType::SteamClassic:
             chimeQueue_ = {
-                { 523,  95, 0.11f }, // C5
-                { 784,  95, 0.11f }, // G5
-                { 1046, 160, 0.18f } // C6
+                { 523, 110, 0.14f }, // C5
+                { 784, 110, 0.14f }, // G5
+                { 1046, 200, 0.22f } // C6
             };
             break;
-
-        case StartupChimeType::ValveBass:
+        case StartupChimeType::ValveSoft:
             chimeQueue_ = {
-                { 147, 220, 0.25f }, // D3
-                { 110, 380, 0.40f }  // A2
+                { 147, 260, 0.30f }, // D3
+                { 110, 420, 0.45f }  // A2
             };
             break;
-
-        case StartupChimeType::Mario:
+        case StartupChimeType::MarioCoin:
             chimeQueue_ = {
-                { 659, 85, 0.11f },  // E5
-                { 659, 85, 0.18f },  // E5
-                { 659, 85, 0.18f },  // E5
-                { 523, 85, 0.11f },  // C5
-                { 659, 95, 0.19f },  // E5
-                { 784, 150, 0.18f }  // G5
+                { 659, 95, 0.13f },  // E5
+                { 659, 95, 0.21f },  // E5
+                { 659, 95, 0.21f },  // E5
+                { 523, 95, 0.13f },  // C5
+                { 659, 110, 0.22f }, // E5
+                { 784, 180, 0.20f }  // G5
             };
             break;
-
-        case StartupChimeType::SilentHillRadio:
-            // Имитация треска и помех карманного радио из Silent Hill
+        case StartupChimeType::SilentHill1Radio:
+            // Характерный пульсирующий низкий рокот карманного радио из Silent Hill 1
             chimeQueue_ = {
-                { 95,  35, 0.045f },
-                { 130, 25, 0.035f },
-                { 80,  45, 0.060f },
-                { 145, 25, 0.030f },
-                { 110, 40, 0.050f },
-                { 75,  55, 0.070f },
-                { 135, 30, 0.035f },
-                { 90,  45, 0.055f },
-                { 120, 30, 0.040f },
-                { 82,  65, 0.080f }
+                { 110, 90,  0.11f },
+                { 104, 110, 0.14f },
+                { 116, 80,  0.10f },
+                { 98,  140, 0.18f },
+                { 110, 90,  0.11f },
+                { 92,  180, 0.20f }
             };
             break;
-
         case StartupChimeType::HalfLifeHEV:
             chimeQueue_ = {
-                { 349, 85, 0.10f },  // F4
-                { 440, 85, 0.10f },  // A4
-                { 523, 85, 0.10f },  // C5
-                { 698, 170, 0.19f }  // F5
+                { 349, 100, 0.13f }, // F4
+                { 440, 100, 0.13f }, // A4
+                { 523, 100, 0.13f }, // C5
+                { 698, 210, 0.23f }  // F5
+            };
+            break;
+        case StartupChimeType::ZeldaSecret:
+            chimeQueue_ = {
+                { 784, 90, 0.11f },  // G5
+                { 740, 90, 0.11f },  // F#5
+                { 622, 90, 0.11f },  // D#5
+                { 440, 90, 0.11f },  // A4
+                { 415, 90, 0.11f },  // G#4
+                { 659, 90, 0.11f },  // E5
+                { 831, 90, 0.11f },  // G#5
+                { 1046, 220, 0.24f } // C6
+            };
+            break;
+        case StartupChimeType::PortalChime:
+            chimeQueue_ = {
+                { 587, 130, 0.16f }, // D5
+                { 659, 130, 0.16f }, // E5
+                { 440, 240, 0.26f }  // A4
             };
             break;
     }
@@ -153,27 +163,15 @@ void InputProcessor::SetMode(AppMode mode, bool silent) {
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
-    if (mode == AppMode::Game) {
-        if (currentGamepad_) {
-            EnableValveFullMode(true);
-        }
-        ValveHid::RestartValveUsbTree();
+    if (currentGamepad_ && mode == AppMode::Game) {
+         EnableValveFullMode(true);
     }
 
     if (!silent) {
-        if (config.soundFeedback) {
-            if (config.currentMode == AppMode::Desktop) {
-                ValveHid::PlayControllerTone(currentGamepad_, 220, 85);
-                Sleep(90);
-                ValveHid::PlayControllerTone(currentGamepad_, 165, 110);
-            } else {
-                ValveHid::PlayControllerTone(currentGamepad_, 165, 85);
-                Sleep(90);
-                ValveHid::PlayControllerTone(currentGamepad_, 247, 110);
-            }
-        } else if (config.enableTrackpadHaptics) {
-            ValveHid::TriggerHaptic(currentGamepad_, 0, 1200, 2);
-            ValveHid::TriggerHaptic(currentGamepad_, 1, 1200, 2);
+        showModeOsdRequested = true;
+        if (config.enableTrackpadHaptics) {
+            ValveHid::TriggerHaptic(currentGamepad_, 0, 260, 2);
+            ValveHid::TriggerHaptic(currentGamepad_, 1, 260, 2);
         }
     }
 
@@ -220,6 +218,9 @@ void InputProcessor::ExecuteChordAction(ChordAction action) {
             break;
         case ChordAction::TaskManager:
             SendKeyCombo(VK_CONTROL, VK_SHIFT, VK_ESCAPE);
+            break;
+        case ChordAction::RestartUsbDongle:
+            ValveHid::RestartValveUsbTree();
             break;
     }
 }
