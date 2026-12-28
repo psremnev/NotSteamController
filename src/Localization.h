@@ -109,7 +109,7 @@ struct LangStrings {
 
     const char* paddlesHeader;
     const char* paddleLabels[4];
-    const char* paddleKeyNames[17]
+    const char* paddleKeyNames[17];
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
