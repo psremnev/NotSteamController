@@ -71,6 +71,9 @@ private:
     uint8_t lastDpadDir_ = 0;
     float dpadRepeatCooldown_ = 0.0f;
 
+    bool prevPaddleState_[4] = { false, false, false, false };
+    void UpdateBackPaddles(SDL_Gamepad* gamepad, const ProfileSettings& prof);
+
     bool prevGuideBtn_ = false;
     bool prevQamBtn_ = false;
     bool chordExecuted_ = false;
