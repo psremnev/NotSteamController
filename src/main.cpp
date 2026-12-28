@@ -1,6 +1,6 @@
 #include <Windows.h>
 #include <cmath>
-#include <algorithm
+#include <algorithm>
 #include <shellapi.h>
 #include <dwmapi.h>
 #include <d3d11.h>
