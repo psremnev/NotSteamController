@@ -1,7 +1,5 @@
 #include "app_info.iss"
 
-#include "app_info.iss"
-
 [Setup]
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
