@@ -415,11 +415,9 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     SendMouseButton(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, rClick, prevRightPadClick_);
     SendMouseButton(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, lClick, prevLeftPadClick_);
 
-    // Гироскоп в Игровом режиме -> Доводка прицела мышью (усиленный множитель для 3D-камеры)
     if (telemetry.gyroActive) {
-        float gameGyroScale = prof.gyroSens * 4.5f;
-        float dx = -telemetry.gyroYaw * gameGyroScale;
-        float dy = -telemetry.gyroPitch * gameGyroScale * (prof.invertGyroY ? -1.0f : 1.0f);
+        float dx = -telemetry.gyroYaw * prof.gyroSens;
+        float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
         SendMouseMove(dx, dy);
     }
 }
@@ -516,11 +514,18 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         prevRightTouch_ = false;
     }
 
-    // Гироскоп в Игровом режиме -> Доводка прицела мышью
+    // Гироскоп в Игровом режиме -> Правый стик Xbox 360 (проходит через ViGEmBus даже в играх с Raw Input / античитом!)
     if (telemetry.gyroActive) {
-        float dx = -telemetry.gyroYaw * prof.gyroSens;
-        float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
-        SendMouseMove(dx, dy);
+        float gx = -telemetry.gyroYaw * (prof.gyroSens * 1200.0f);
+        float gy =  telemetry.gyroPitch * (prof.gyroSens * 1200.0f) * (prof.invertGyroY ? -1.0f : 1.0f);
+        float mag = std::hypot(gx, gy);
+        if (mag > 45.0f) {
+            // Преодолеваем стандартную мёртвую зону правого стика в играх (~23% от 32767 = 7500)
+            float antiDeadzone = 7500.0f;
+            float scale = (mag + antiDeadzone) / mag;
+            rxOut += gx * scale;
+            ryOut += gy * scale;
+        }
     }
 
     report.sThumbRX = static_cast<SHORT>(std::clamp(rxOut, -32768.0f, 32767.0f));
