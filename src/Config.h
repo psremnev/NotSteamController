@@ -49,8 +49,8 @@ struct ProfileSettings {
     void ResetTriggers() { leftTriggerThreshold = 0.15f; rightTriggerThreshold = 0.15f; hairTriggerMode = false; }
     void ResetGyro(bool isGame) {
         gyroActivation = isGame ? GyroActivationMode::RightStickTouch : GyroActivationMode::RightTrackpadTouch;
-        gyroSens = isGame ? 9500.0f : 22.0f;
-        gameStickDeadzone = 0.12f;
+        gyroSens = isGame ? 28000.0f : 22.0f;
+        gameStickDeadzone = 0.22f;
         invertGyroY = false;
     }
 };
