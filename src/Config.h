@@ -22,15 +22,17 @@ enum class GameAimOutputMode : int {
 enum class StartupChimeType : int {
     None = 0,
     SteamClassic = 1,
-    ValveBass = 2,
-    Mario = 3,
-    SilentHillRadio = 4,
-    HalfLifeHEV = 5
+    ValveSoft = 2,
+    MarioCoin = 3,
+    SilentHill1Radio = 4,
+    HalfLifeHEV = 5,
+    ZeldaSecret = 6,
+    PortalChime = 7
 };
 
 enum class ChordAction : int {
     None = 0, PowerOffController = 1, ToggleProfile = 2, OnScreenKeyboard = 3,
-    Screenshot = 4, AltTab = 5, TaskManager = 6
+    Screenshot = 4, AltTab = 5, TaskManager = 6, RestartUsbDongle = 7
 };
 
 struct ProfileSettings {
@@ -90,6 +92,7 @@ struct AppConfig {
     bool enableSteamChords = true;
     bool showDiagnosticsTab = false; // По умолчанию включено для отладки, потом можно скрыть
     bool runAtStartup = false;
+    bool restartUsbOnStartup = false;
     int autoSleepMinutes = 15;
     
     ProfileSettings desktop;
@@ -115,6 +118,7 @@ struct AppConfig {
         soundFeedback = true;
         enableRumble = true;
         rumbleStrength = 1.0f;
+        restartUsbOnStartup = false;
         enableTrackpadHaptics = true;
         enableSteamChords = true;
         autoSleepMinutes = 15;
