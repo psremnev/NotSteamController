@@ -7,7 +7,7 @@ namespace DiagnosticsTab {
 
 void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr) {
     (void)hasGamepad;
-    if (!processor.config.showDiagnostics) return;
+    if (!processor.config.showDiagnosticsTab) return;
 
     if (ImGui::BeginTabItem(tr.tabDiagnostics)) {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
