@@ -41,16 +41,10 @@ static void EnsureValveHandles() {
 
     SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
-        if (cur->usage_page == 0xFF00 && cur->path) {
-            // Сохраняем ВСЕ интерфейсы 0xFF00 (включая управляющий канал донгла IF:6 Usage 0x0002!)
+        // Берём ТОЛЬКО служебный канал донгла Puck (UsagePage 0xFF00, Usage 0x0002, IF: 6),
+        // чтобы не мешать драйверу SDL3 на слотах контроллера IF: 2..5!
+        if (cur->usage_page == 0xFF00 && cur->usage == 0x0002 && cur->path) {
             g_allFf00Paths.emplace_back(cur->path);
-            if (cur->usage == 0x0001) {
-                SDL_hid_device* h = SDL_hid_open_path(cur->path);
-                if (h) {
-                    SDL_hid_set_nonblocking(h, 1);
-                    g_valveHandles.push_back(h);
-                }
-            }
         }
     }
     if (devs) SDL_hid_free_enumeration(devs);
@@ -114,26 +108,13 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
 }
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (h) SDL_hid_close(h);
-    }
-    g_valveHandles.clear();
     g_allFf00Paths.clear();
     g_handlesInitialized = false;
-
     EnsureValveHandles();
 
+    // Отключаем только аппаратную мышь на уровне донгла Puck (IF: 6), оставляя управление контроллером драйверу SDL3
     const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
-    SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
-
-    // Отключаем Lizard Mode, отвязываем трекпады от мыши И принудительно включаем гироскоп + акселерометр (0x30 = 0x0018)!
-    const uint8_t tritonCfg[12] = {
-        0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
-        0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
-        0x08, 0x07, 0x00, // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
-        0x30, 0x18, 0x00  // SETTING_IMU_MODE = RAW_ACCEL | RAW_GYRO (0x0018)
-    };
-    return SendValveFeatureReport(gamepad, 0x87, 12, tritonCfg);
+    return SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
@@ -173,27 +154,9 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
 }
 
 void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons) {
-    EnsureValveHandles();
-
-    unsigned char buf[64] = {0};
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (!h) continue;
-        int n = 0;
-        while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
-            if (n >= 6) {
-                uint32_t btns = static_cast<uint32_t>(buf[2]) |
-                                (static_cast<uint32_t>(buf[3]) << 8) |
-                                (static_cast<uint32_t>(buf[4]) << 16) |
-                                (static_cast<uint32_t>(buf[5]) << 24);
-                g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
-                g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
-                if (outRawButtons) *outRawButtons = btns;
-            }
-        }
-    }
-
-    outLeftTouch = g_lastLeftCap;
-    outRightTouch = g_lastRightCap;
+    outLeftTouch = false;
+    outRightTouch = false;
+    if (outRawButtons) *outRawButtons = 0;
 }
 
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
