@@ -20,11 +20,6 @@ struct LangStrings {
     const char* profileGameDesc;
     const char* autoSaveNote;
 
-    const char* gameOutputModeLabel;
-    const char* gameOutputStick;
-    const char* gameOutputMouse;
-    const char* gameOutputDisabled;
-
     const char* tabGeneral;
     const char* tabTrackpads;
     const char* tabSticks;
@@ -62,7 +57,6 @@ struct LangStrings {
     const char* leftTriggerThreshold;
     const char* rightTriggerThreshold;
     const char* hairTriggerMode;
-    const char* triggerHapticsLabel;
 
     // Гироскоп
     const char* gyroActivationLabel;
@@ -99,6 +93,13 @@ struct LangStrings {
     // Трей
     const wchar_t* trayOpen;
     const wchar_t* trayExit;
+
+    // Режимы вывода и тактильный отклик триггеров
+    const char* gameOutputModeLabel;
+    const char* gameOutputStick;
+    const char* gameOutputMouse;
+    const char* gameOutputDisabled;
+    const char* triggerHapticsLabel;
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
@@ -146,8 +147,9 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
 
         L"Открыть настройки", L"Выход",
+
         "Режим работы (Игровой профиль):",
-        "Правый стик (Xbox)",
+        "Правый стик",
         "Мышь",
         "Отключено",
         "Тактильный отклик при срабатывании триггеров"
@@ -197,8 +199,9 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
 
         L"Open Settings", L"Exit",
+
         "Output Mode (Game Profile):",
-        "Right Stick (Xbox)",
+        "Right Stick",
         "Mouse",
         "Disabled",
         "Haptic click on trigger actuation"
