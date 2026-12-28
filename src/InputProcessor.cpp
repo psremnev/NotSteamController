@@ -157,10 +157,7 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
         bool btnX      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST)           || ((rawBtns & TritonProtocol::LBUTTON_X) != 0);
         bool btnRB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) || ((rawBtns & TritonProtocol::LBUTTON_R) != 0);
         bool btnLB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)  || ((rawBtns & TritonProtocol::LBUTTON_L) != 0);
-        bool btnDUp    = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP)        || ((rawBtns & TritonProtocol::LBUTTON_DPAD_UP) != 0);
-        bool btnDDown  = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)      || ((rawBtns & TritonProtocol::LBUTTON_DPAD_DOWN) != 0);
-        bool btnDRight = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)     || ((rawBtns & TritonProtocol::LBUTTON_DPAD_RIGHT) != 0);
-        bool anyDiscrete = btnY || btnB || btnX || btnRB || btnLB || btnDUp || btnDDown || btnDRight;
+        bool anyDiscrete = btnY || btnB || btnX || btnRB || btnLB;
         
         if (anyDiscrete && !prevChordAction_) {
             chordUsedThisHold_ = true;
@@ -169,9 +166,6 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
             if (btnX)      ExecuteChordAction(config.chordSteamX);
             if (btnRB)     ExecuteChordAction(config.chordSteamRB);
             if (btnLB)     ExecuteChordAction(config.chordSteamLB);
-            if (btnDUp)    ExecuteChordAction(config.chordSteamDUp);
-            if (btnDDown)  ExecuteChordAction(config.chordSteamDDown);
-            if (btnDRight) ExecuteChordAction(config.chordSteamDRight);
         }
         prevChordAction_ = anyDiscrete;
 
