@@ -35,6 +35,26 @@ enum class ChordAction : int {
     Screenshot = 4, AltTab = 5, TaskManager = 6, RestartUsbDongle = 7
 };
 
+enum class PaddleKeyAction : int {
+    None = 0,
+    Space = 1,
+    LShift = 2,
+    LCtrl = 3,
+    LAlt = 4,
+    KeyE = 5,
+    KeyF = 6,
+    KeyR = 7,
+    KeyQ = 8,
+    KeyC = 9,
+    KeyV = 10,
+    KeyG = 11,
+    Tab = 12,
+    Escape = 13,
+    Key1 = 14,
+    Key2 = 15,
+    Key3 = 16
+};
+
 struct ProfileSettings {
      // Трекпады (1200 по умолчанию для обоих режимов)
     float rightPadSens = 1200.0f;
@@ -62,6 +82,19 @@ struct ProfileSettings {
     float gyroSens = 22.0f;
     float gameStickDeadzone = 0.12f;
     bool invertGyroY = false;
+
+    // Задние лепестки L4 / R4 / L5 / R5
+    PaddleKeyAction paddleL4 = PaddleKeyAction::None;
+    PaddleKeyAction paddleR4 = PaddleKeyAction::None;
+    PaddleKeyAction paddleL5 = PaddleKeyAction::None;
+    PaddleKeyAction paddleR5 = PaddleKeyAction::None;
+
+    void ResetPaddles() {
+        paddleL4 = PaddleKeyAction::None;
+        paddleR4 = PaddleKeyAction::None;
+        paddleL5 = PaddleKeyAction::None;
+        paddleR5 = PaddleKeyAction::None;
+    }
 
     void ResetTrackpads(bool isGame) {
         if (isGame) disableLeftPadInGame = false;
