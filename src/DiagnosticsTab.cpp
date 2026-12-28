@@ -19,6 +19,12 @@ void Render(const InputProcessor& processor, const LangStrings& tr) {
         case DriverStatus::Ready:      drvText = tr.driverReady; break;
         default: break;
     }
+    
+    ImGui::Text("Xbox 360 Out -> L-Stick: (%d, %d) | R-Stick: (%d, %d) | GyroActive: %s",
+    processor.telemetry.outXboxLX, processor.telemetry.outXboxLY,
+    processor.telemetry.outXboxRX, processor.telemetry.outXboxRY,
+    processor.telemetry.gyroActive ? "YES" : "NO");
+    
     ImGui::Text("%s %s", tr.driverLabel, drvText);
     ImGui::SameLine();
     bool drvOk = processor.IsViGEmConnected();
