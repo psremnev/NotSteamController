@@ -29,16 +29,28 @@ struct TritonLfoTonePacket {
 };
 #pragma pack(pop)
 
-static std::vector<std::string> g_ff00Paths;
-static bool g_pathsCached = false;
+static std::vector<SDL_hid_device*> g_valveHandles;
+static std::vector<std::string> g_allFf00Paths;
+static bool g_handlesInitialized = false;
+static bool g_lastLeftCap = false;
+static bool g_lastRightCap = false;
 
-static void EnsureFf00Paths() {
-    if (g_pathsCached) return;
-    g_pathsCached = true;
+static void EnsureValveHandles() {
+    if (g_handlesInitialized) return;
+    g_handlesInitialized = true;
+
     SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
         if (cur->usage_page == 0xFF00 && cur->path) {
-            g_ff00Paths.emplace_back(cur->path);
+            // Сохраняем ВСЕ интерфейсы 0xFF00 (включая управляющий канал донгла IF:6 Usage 0x0002!)
+            g_allFf00Paths.emplace_back(cur->path);
+            if (cur->usage == 0x0001) {
+                SDL_hid_device* h = SDL_hid_open_path(cur->path);
+                if (h) {
+                    SDL_hid_set_nonblocking(h, 1);
+                    g_valveHandles.push_back(h);
+                }
+            }
         }
     }
     if (devs) SDL_hid_free_enumeration(devs);
@@ -67,10 +79,10 @@ std::vector<ValveHidInterfaceInfo> EnumerateDevices() {
 }
 
 static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
-    EnsureFf00Paths();
+    EnsureValveHandles();
 
     unsigned char buf65[65] = { 0 };
-    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // 0x01 для Triton
+    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // 0x01
     buf65[1] = cmd;
     buf65[2] = len;
     if (payload && len > 0) {
@@ -78,7 +90,7 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
     }
 
     int sent = 0;
-    for (const auto& path : g_ff00Paths) {
+    for (const auto& path : g_allFf00Paths) {
         HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE,
             FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
         if (h == INVALID_HANDLE_VALUE) {
@@ -91,7 +103,7 @@ static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len
     }
 
     if (gamepad) {
-        SDL_SendGamepadEffect(gamepad, buf65 + 1, 64);
+        SDL_SendGamepadEffect(gamepad, buf65, 65);
     }
     return sent;
 }
@@ -102,13 +114,18 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
 }
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
-    g_pathsCached = false;
-    g_ff00Paths.clear();
+    g_handlesInitialized = false;
+    g_allFf00Paths.clear();
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (h) SDL_hid_close(h);
+    }
+    g_valveHandles.clear();
 
-    // Отключаем аппаратную мышь на донгле Puck (0xB1) и переводим трекпады в режим без эмуляции мыши (0x87)
-    const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 }; // DONGLE_SETTING_MOUSE_KEYBOARD_ENABLED = 0
+    // Отключаем аппаратную мышь на управляющем канале донгла IF:6 (0xB1)
+    const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 };
     SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
 
+    // Отключаем Lizard Mode и привязку трекпадов к мыши (0x87)
     const uint8_t tritonCfg[9] = {
         0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
         0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
@@ -118,30 +135,35 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
-    const uint8_t dongleCfg[3] = { 0x00, 0x01, 0x00 }; // DONGLE_SETTING_MOUSE_KEYBOARD_ENABLED = 1
+    const uint8_t dongleCfg[3] = { 0x00, 0x01, 0x00 };
     SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
     SendValveFeatureReport(gamepad, 0x8E, 0, nullptr);
+
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (h) SDL_hid_close(h);
+    }
+    g_valveHandles.clear();
+    g_allFf00Paths.clear();
+    g_handlesInitialized = false;
 }
 
-// Нативный 8-байтный тактильный импульс Triton (side: 0x01 = Left, 0x02 = Right, 0x03 = Both)
 void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
     if (!gamepad) return;
     TritonHapticPulsePacket pkt{};
     pkt.report_id    = 0x81; // ID_OUT_REPORT_HAPTIC_PULSE
     pkt.side         = (pad == 1) ? 0x01 : ((pad == 0) ? 0x02 : 0x03);
-    pkt.on_us        = (period > 0) ? period : 800;
-    pkt.off_us       = 500;
+    pkt.on_us        = (period > 0) ? period : 900;
+    pkt.off_us       = 1800; // Пауза между импульсами для чёткого двойного щелчка
     pkt.repeat_count = (count > 0) ? count : 1;
     SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
 }
 
-// Нативный 10-байтный звуковой тон Triton (ID_OUT_REPORT_HAPTIC_LFO_TONE = 0x83)
 void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t) {
     if (!gamepad || freqHz <= 0 || durationMs <= 0) return;
     TritonLfoTonePacket pkt{};
     pkt.report_id   = 0x83; // ID_OUT_REPORT_HAPTIC_LFO_TONE
-    pkt.side        = 0x03; // Оба трекпада
-    pkt.gain_db     = 3;    // +3 дБ для чёткой слышимости
+    pkt.side        = 0x03;
+    pkt.gain_db     = 3;
     pkt.frequency   = static_cast<uint16_t>(freqHz);
     pkt.duration_ms = static_cast<uint16_t>(durationMs);
     pkt.lfo_freq    = 0;
@@ -150,10 +172,27 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
 }
 
 void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons) {
-    // Больше не читаем SDL_hid_read, чтобы не воровать пакеты у драйвера SDL_hidapi_steam_triton!
-    outLeftTouch = false;
-    outRightTouch = false;
-    if (outRawButtons) *outRawButtons = 0;
+    EnsureValveHandles();
+
+    unsigned char buf[64] = {0};
+    for (SDL_hid_device* h : g_valveHandles) {
+        if (!h) continue;
+        int n = 0;
+        while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
+            if (n >= 6) {
+                uint32_t btns = static_cast<uint32_t>(buf[2]) |
+                                (static_cast<uint32_t>(buf[3]) << 8) |
+                                (static_cast<uint32_t>(buf[4]) << 16) |
+                                (static_cast<uint32_t>(buf[5]) << 24);
+                g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
+                g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
+                if (outRawButtons) *outRawButtons = btns;
+            }
+        }
+    }
+
+    outLeftTouch = g_lastLeftCap;
+    outRightTouch = g_lastRightCap;
 }
 
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
