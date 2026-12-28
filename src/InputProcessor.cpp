@@ -227,6 +227,21 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     telemetry.leftTrigger  = std::max(0.0f, SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f);
     telemetry.rightTrigger = std::max(0.0f, SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / 32767.0f);
 
+    onst auto& activeProf = config.ActiveProfile();
+    bool leftActuated  = (telemetry.leftTrigger >= activeProf.leftTriggerThreshold);
+    bool rightActuated = (telemetry.rightTrigger >= activeProf.rightTriggerThreshold);
+
+    if (activeProf.triggerHaptics && config.enableTrackpadHaptics) {
+        if (leftActuated && !prevLeftTrigActuated_) {
+            ValveHid::TriggerHaptic(gamepad, 1, 240, 1); // Левый привод
+        }
+        if (rightActuated && !prevRightTrigActuated_) {
+            ValveHid::TriggerHaptic(gamepad, 0, 240, 1); // Правый привод
+        }
+    }
+    prevLeftTrigActuated_  = leftActuated;
+    prevRightTrigActuated_ = rightActuated;
+
     float lp = 0.0f, rp = 0.0f;
     SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &telemetry.leftPadTouch, &telemetry.leftPadX, &telemetry.leftPadY, &lp);
     SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &telemetry.rightPadTouch, &telemetry.rightPadX, &telemetry.rightPadY, &rp);
