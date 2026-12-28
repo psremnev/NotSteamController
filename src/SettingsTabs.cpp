@@ -219,6 +219,52 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
         ImGui::BeginChild("HotkeysScroll", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
 
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float btnH = 22.0f;
+
+        // 1. Векторная кнопка STEAM + описание
+        {
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            ImVec2 center(p.x + 11.0f, p.y + btnH * 0.5f);
+            dl->AddCircleFilled(center, 10.5f, IM_COL32(36, 46, 58, 255), 24);
+            dl->AddCircle(center, 10.5f, IM_COL32(110, 145, 185, 255), 24, 1.3f);
+            ImVec2 p1(center.x - 5.5f, center.y + 2.5f);
+            ImVec2 p2(center.x + 0.5f, center.y + 3.0f);
+            ImVec2 p3(center.x + 3.5f, center.y - 2.5f);
+            dl->AddLine(p1, p2, IM_COL32(225, 235, 245, 255), 2.0f);
+            dl->AddLine(p2, p3, IM_COL32(225, 235, 245, 255), 2.0f);
+            dl->AddCircleFilled(p2, 2.2f, IM_COL32(225, 235, 245, 255), 12);
+            dl->AddCircle(p3, 3.0f, IM_COL32(225, 235, 245, 255), 14, 1.5f);
+
+            ImGui::Dummy(ImVec2(26.0f, btnH));
+            ImGui::SameLine();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("%s", tr.hintSteamButton);
+        }
+
+        // 2. Векторная кнопка с ТРЕМЯ ТОЧКАМИ + описание
+        {
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            ImVec2 pMin(p.x, p.y + 2.0f);
+            ImVec2 pMax(p.x + 22.0f, p.y + btnH - 2.0f);
+            dl->AddRectFilled(pMin, pMax, IM_COL32(36, 46, 58, 255), 5.0f);
+            dl->AddRect(pMin, pMax, IM_COL32(110, 145, 185, 255), 5.0f, 0, 1.3f);
+            float cy = (pMin.y + pMax.y) * 0.5f;
+            float cx = (pMin.x + pMax.x) * 0.5f;
+            dl->AddCircleFilled(ImVec2(cx - 5.0f, cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
+            dl->AddCircleFilled(ImVec2(cx,        cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
+            dl->AddCircleFilled(ImVec2(cx + 5.0f, cy), 1.6f, IM_COL32(225, 235, 245, 255), 10);
+
+            ImGui::Dummy(ImVec2(26.0f, btnH));
+            ImGui::SameLine();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("%s", tr.hintDotsButton);
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
         ImGui::Text("%s", tr.hotkeysHeader);
         ImGui::Spacing();
 
@@ -239,14 +285,11 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             }
         };
 
-        drawChordRow(tr.comboSteamY,      "##ActY",      processor.config.chordSteamY);
-        drawChordRow(tr.comboSteamB,      "##ActB",      processor.config.chordSteamB);
-        drawChordRow(tr.comboSteamX,      "##ActX",      processor.config.chordSteamX);
-        drawChordRow(tr.comboSteamRB,     "##ActRB",     processor.config.chordSteamRB);
-        drawChordRow(tr.comboSteamLB,     "##ActLB",     processor.config.chordSteamLB);
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
+        drawChordRow(tr.comboSteamY,  "##ActY",  processor.config.chordSteamY);
+        drawChordRow(tr.comboSteamB,  "##ActB",  processor.config.chordSteamB);
+        drawChordRow(tr.comboSteamX,  "##ActX",  processor.config.chordSteamX);
+        drawChordRow(tr.comboSteamRB, "##ActRB", processor.config.chordSteamRB);
+        drawChordRow(tr.comboSteamLB, "##ActLB", processor.config.chordSteamLB);
 
         ImGui::EndChild();
         ImGui::PopStyleVar();
