@@ -1,5 +1,7 @@
 #include "ValveHid.h"
 #include <SDL3/SDL_hidapi.h>
+#include <Windows.h>
+#include <hidsdi.h>
 #include <vector>
 #include <string>
 #include <cstring>
@@ -8,6 +10,7 @@
 namespace ValveHid {
 
 static std::vector<SDL_hid_device*> g_valveHandles;
+static std::vector<std::string> g_ff00Paths;
 static bool g_handlesInitialized = false;
 static bool g_lastLeftCap = false;
 static bool g_lastRightCap = false;
@@ -18,8 +21,10 @@ static void EnsureValveHandles() {
 
     SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
-        // Открываем все рабочие слоты контроллера (UsagePage 0xFF00, Usage 0x0001: IF 2, 3, 4, 5)
         if (cur->usage_page == 0xFF00 && cur->usage == 0x0001) {
+            if (cur->path) {
+                g_ff00Paths.emplace_back(cur->path);
+            }
             SDL_hid_device* h = SDL_hid_open_path(cur->path);
             if (h) {
                 SDL_hid_set_nonblocking(h, 1);
@@ -64,12 +69,16 @@ static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, cons
     }
 
     int sent = 0;
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (!h) continue;
-        if (SDL_hid_send_feature_report(h, buf65, sizeof(buf65)) >= 0) {
-            sent++;
-        } else if (SDL_hid_send_feature_report(h, buf65 + 1, 64) >= 0) {
-            sent++;
+    for (const auto& path : g_ff00Paths) {
+        HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (h == INVALID_HANDLE_VALUE) {
+            h = CreateFileA(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        }
+        if (h != INVALID_HANDLE_VALUE) {
+            if (HidD_SetFeature(h, buf65, 65)) sent++;
+            else if (HidD_SetFeature(h, buf65 + 1, 64)) sent++;
+            CloseHandle(h);
         }
     }
 
@@ -78,7 +87,6 @@ static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, cons
     }
     return sent;
 }
-
 int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, uint8_t b2, bool) {
     uint8_t payload[3] = { b0, b1, b2 };
     return SendValveCommand(nullptr, cmd, len, payload);
@@ -86,6 +94,7 @@ int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, ui
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
     g_handlesInitialized = false;
+    g_ff00Paths.clear();
     for (SDL_hid_device* h : g_valveHandles) {
         if (h) SDL_hid_close(h);
     }
@@ -94,19 +103,19 @@ int EnableFullMode(SDL_Gamepad* gamepad) {
     int ok = 0;
     ok += SendValveCommand(gamepad, 0x81, 0, nullptr);
     ok += SendValveCommand(gamepad, 0x85, 0, nullptr);
-    const uint8_t cfg[3] = { 0x30, 0x18, 0x00 };
-    ok += SendValveCommand(gamepad, 0x87, 3, cfg);
+    const uint8_t cfg[6] = { 0x30, 0x18, 0x00, 0x07, 0x00, 0x00 };
+    ok += SendValveCommand(gamepad, 0x87, 6, cfg);
     return ok;
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
-    // 0x8E — команда Valve для возврата стандартного Lizard Mode (мышь + клавиатура на прошивке)
     SendValveCommand(gamepad, 0x8E, 0, nullptr);
 
     for (SDL_hid_device* h : g_valveHandles) {
         if (h) SDL_hid_close(h);
     }
     g_valveHandles.clear();
+    g_ff00Paths.clear();
     g_handlesInitialized = false;
 }
 
