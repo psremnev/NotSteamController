@@ -176,7 +176,10 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (ImGui::SliderFloat("##RtThresh", &prof.rightTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
 
         ImGui::Spacing();
+        
         if (ImGui::Checkbox(tr.hairTriggerMode, &prof.hairTriggerMode)) needSave = true;
+        if (ImGui::Checkbox(tr.triggerHapticsLabel, &prof.triggerHaptics)) needSave = true;
+
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
