@@ -27,18 +27,15 @@ struct LangStrings {
     const char* tabGyro;
     const char* tabHotkeys;
     const char* tabPaddles;
-    const char* tabDiagnostics;
     const char* statusActiveBadge;
     const char* statusInactiveBadge;
     const char* btnResetDefaults;
 
     // Общие
-    const char* soundFeedbackLabel;
     const char* enableRumbleLabel;
     const char* rumbleStrengthLabel;
     const char* enableHapticsLabel;
     const char* enableChordsLabel;
-    const char* showDiagLabel;
     const char* runAtStartupLabel;
     const char* autoSleepLabel;
 
@@ -103,10 +100,10 @@ struct LangStrings {
     const char* triggerHapticsLabel;
     const char* startupChimeLabel;
     const char* startupChimeOptions[8];
-
     const char* restartUsbStartupLabel;
     const char* restartUsbNowBtn;
 
+    // Лепестки
     const char* paddlesHeader;
     const char* paddleLabels[4];
     const char* paddleKeyNames[17];
@@ -121,12 +118,12 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "ВЫБОР И НАСТРОЙКА ПРОФИЛЯ", "РАБОЧИЙ СТОЛ", "Левый: Скролл | Правый: Мышь | Гиро: Мышь",
         "ИГРОВОЙ РЕЖИМ", "Левый: D-Pad | Правый: Стик | Гиро: Стик", "Настройки сохраняются автоматически при изменении",
 
-        "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Лепестки", "Диагностика",
+        "Общие", "Трекпады", "Стики", "Триггеры", "Гироскоп", "Горячие клавиши", "Лепестки",
         "АКТИВЕН", "НЕ АКТИВЕН", "Сбросить по умолчанию",
 
-        "Звуковой сигнал геймпада при смене профиля", "Виброотдача в играх (Rumble)", "Сила виброотдачи",
+        "Виброотдача в играх (Rumble)", "Сила виброотдачи",
         "Тактильный отклик трекпадов (щёлканье при движении)",
-        "Аккорды кнопки Steam (системные комбинации)", "Показывать вкладку «Диагностика»",
+        "Аккорды кнопки Steam (системные комбинации)",
         "Запускать вместе с Windows", "Автовыключение при бездействии (мин, 0 = откл.)",
 
         "Правый трекпад: скорость курсора мыши", "Левый трекпад: скорость колеса прокрутки",
@@ -178,30 +175,14 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Переподключать USB-донгл при запуске (исправляет слот в старых играх, +5 сек)",
         "Переподключить USB-донгл сейчас",
         "Назначение клавиш клавиатуры на задние лепестки (для текущего профиля):",
-       { "L4 (Верхний левый):", "R4 (Верхний правый):", "L5 (Нижний левый):", "R5 (Нижний правый):" },
-       {
-           "Не назначено (Откл.)",
-           "Space (Пробел)",
-           "Left Shift",
-           "Left Ctrl",
-           "Left Alt",
-           "Клавиша E",
-           "Клавиша F",
-           "Клавиша R",
-           "Клавиша Q",
-           "Клавиша C",
-           "Клавиша V",
-           "Клавиша G",
-           "Tab",
-           "Esc",
-           "Цифра 1",
-           "Цифра 2",
-           "Цифра 3"
-       }
-
+        { "L4 (Верхний левый):", "R4 (Верхний правый):", "L5 (Нижний левый):", "R5 (Нижний правый):" },
+        {
+            "Не назначено (Откл.)", "Space (Пробел)", "Left Shift", "Left Ctrl", "Left Alt",
+            "Клавиша E", "Клавиша F", "Клавиша R", "Клавиша Q", "Клавиша C",
+            "Клавиша V", "Клавиша G", "Tab", "Esc", "Цифра 1", "Цифра 2", "Цифра 3"
+        }
     };
-
-    static const LangStrings en = {
+        static const LangStrings en = {
         "Language:", "Controller:", "Disconnected", "Driver:",
         "Initializing...", "ViGEmClient memory error", "ViGEmBus driver not found!",
         "Failed to attach Xbox 360", "ViGEmBus active (Xbox 360)",
@@ -209,12 +190,12 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "SELECT & CONFIGURE PROFILE", "DESKTOP MODE", "Left: Scroll | Right: Mouse | Gyro: Mouse",
         "GAME MODE", "Left: D-Pad | Right: Stick | Gyro: Stick", "Settings are saved automatically when changed",
 
-        "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Paddles", "Diagnostics",
+        "General", "Trackpads", "Sticks", "Triggers", "Gyroscope", "Hotkeys", "Paddles",
         "ACTIVE", "INACTIVE", "Reset to Defaults",
 
-        "Controller audio chime on profile switch", "In-Game Rumble Feedback", "Rumble Intensity",
+        "In-Game Rumble Feedback", "Rumble Intensity",
         "Trackpad Haptic Feedback (clicks on touch)",
-        "Steam Button Chords (System shortcuts)", "Show Diagnostics Tab",
+        "Steam Button Chords (System shortcuts)",
         "Start with Windows", "Auto-Sleep Idle Timeout (min, 0 = off)",
 
         "Right Trackpad: Mouse Cursor Speed", "Left Trackpad: Scroll Wheel Speed",
@@ -266,27 +247,12 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Reconnect USB dongle on startup (fixes slot in legacy games, +5s)",
         "Reconnect USB Dongle Now",
         "Assign keyboard keys to back paddles (for current profile):",
-       { "L4 (Upper Left):", "R4 (Upper Right):", "L5 (Lower Left):", "R5 (Lower Right):" },
-       {
-           "Unassigned (Off)",
-           "Space",
-           "Left Shift",
-           "Left Ctrl",
-           "Left Alt",
-           "Key E",
-           "Key F",
-           "Key R",
-           "Key Q",
-           "Key C",
-           "Key V",
-           "Key G",
-           "Tab",
-           "Esc",
-           "Key 1",
-           "Key 2",
-           "Key 3"
-       }
-
+        { "L4 (Upper Left):", "R4 (Upper Right):", "L5 (Lower Left):", "R5 (Lower Right):" },
+        {
+            "Unassigned (Off)", "Space", "Left Shift", "Left Ctrl", "Left Alt",
+            "Key E", "Key F", "Key R", "Key Q", "Key C",
+            "Key V", "Key G", "Tab", "Esc", "Key 1", "Key 2", "Key 3"
+        }
     };
 
     return (lang == AppLanguage::English) ? en : ru;
