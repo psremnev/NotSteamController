@@ -34,7 +34,7 @@ static NOTIFYICONDATAW g_nid{};
 static HICON g_appIcon = nullptr;
 static bool g_appRunning = true;
 static AppLanguage g_currentLang = AppLanguage::Russian;
-tatic HWND g_osdHwnd = nullptr;
+static HWND g_osdHwnd = nullptr;
 static float g_osdTimer = 0.0f;
 static AppMode g_osdMode = AppMode::Desktop;
 
