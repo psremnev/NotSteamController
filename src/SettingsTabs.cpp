@@ -9,16 +9,22 @@ namespace SettingsTabs {
 
 template <typename ResetFunc>
 static void DrawTabFooter(const char* resetLabel, const char* idSuffix, ResetFunc&& onReset, bool& needSave) {
-    ImGui::Spacing();
+    const float footerHeight = 54.0f;
+    float targetY = ImGui::GetWindowHeight() - footerHeight;
+    if (ImGui::GetCursorPosY() < targetY) {
+        ImGui::SetCursorPosY(targetY);
+    }
+
     ImGui::Separator();
     ImGui::Spacing();
+
     float btnWidth = 240.0f;
-    ImGui::SetCursorPosX(ImGui::GetContentRegionAvail().x - btnWidth + ImGui::GetCursorPosX());
+    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - btnWidth);
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.24f, 0.16f, 0.18f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.38f, 0.20f, 0.22f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.50f, 0.22f, 0.25f, 1.0f));
     std::string btnId = std::string(resetLabel) + "##" + idSuffix;
-    if (ImGui::Button(btnId.c_str(), ImVec2(btnWidth, 38))) {
+    if (ImGui::Button(btnId.c_str(), ImVec2(btnWidth, 36))) {
         onReset();
         needSave = true;
     }
