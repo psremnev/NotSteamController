@@ -21,7 +21,9 @@ struct LiveTelemetry {
     float leftTrigger = 0.0f, rightTrigger = 0.0f;
     float gyroPitch = 0.0f, gyroYaw = 0.0f, gyroRoll = 0.0f;
     bool gyroActive = false;
-    std::vector<int> activeRawExtraButtons;
+
+    int outXboxLX = 0, outXboxLY = 0;
+    int outXboxRX = 0, outXboxRY = 0;
 };
 
 class InputProcessor {
