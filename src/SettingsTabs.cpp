@@ -405,9 +405,55 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-    // 7. ДИАГНОСТИКА
-    if (processor.config.showDiagnosticsTab && ImGui::BeginTabItem(tr.tabDiagnostics, nullptr, tabFlags(6))) {
+        // 7. ЛЕПЕСТКИ
+    if (ImGui::BeginTabItem(tr.tabPaddles, nullptr, tabFlags(6))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 6;
+
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
+        ImGui::BeginChild("PaddlesScroll", ImVec2(0, -52.0f), ImGuiChildFlags_Border, ImGuiWindowFlags_AlwaysUseWindowPadding);
+
+        ImGui::Text("%s", tr.paddlesHeader);
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        float colW = (ImGui::GetContentRegionAvail().x - 32.0f) * 0.5f;
+
+        auto drawPaddleRow = [&](const char* label, const char* id, PaddleKeyAction& actRef) {
+            ImGui::Text("%s", label);
+            ImGui::SetNextItemWidth(colW - 10.0f);
+            int idx = static_cast<int>(actRef);
+            if (ImGui::Combo(id, &idx, tr.paddleKeyNames, 17)) {
+                actRef = static_cast<PaddleKeyAction>(idx);
+                needSave = true;
+            }
+            ImGui::Spacing();
+        };
+
+        // Левая колонка: L4 и L5
+        ImGui::BeginGroup();
+        drawPaddleRow(tr.paddleLabels[0], "##PadL4", prof.paddleL4);
+        drawPaddleRow(tr.paddleLabels[2], "##PadL5", prof.paddleL5);
+        ImGui::EndGroup();
+
+        ImGui::SameLine(colW + 32.0f);
+
+        // Правая колонка: R4 и R5
+        ImGui::BeginGroup();
+        drawPaddleRow(tr.paddleLabels[1], "##PadR4", prof.paddleR4);
+        drawPaddleRow(tr.paddleLabels[3], "##PadR5", prof.paddleR5);
+        ImGui::EndGroup();
+
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+
+        DrawTabFooter(tr.btnResetDefaults, "ResetPaddles", [&]() { prof.ResetPaddles(); }, needSave);
+        ImGui::EndTabItem();
+    }
+
+    // 8. ДИАГНОСТИКА
+    if (processor.config.showDiagnosticsTab && ImGui::BeginTabItem(tr.tabDiagnostics, nullptr, tabFlags(7))) {
+        if (ImGui::IsItemClicked()) currentTabIdx = 7;
         DiagnosticsTab::Render(processor, tr);
         ImGui::EndTabItem();
     }
