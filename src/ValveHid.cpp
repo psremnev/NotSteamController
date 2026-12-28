@@ -62,7 +62,7 @@ static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, cons
     EnsureValveHandles();
 
     unsigned char buf65[65] = { 0 };
-    buf65[0] = 0x00;
+    buf65[0] = 0x01; // Report ID = 1 для Steam Controller Triton / Puck (0x1304)!
     buf65[1] = cmd;
     buf65[2] = len;
     if (payload && len > 0) {
