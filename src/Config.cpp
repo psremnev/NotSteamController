@@ -52,6 +52,8 @@ void AppConfig::Save(const std::string& path) const {
     out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
     out << "game.rightPadGameMode=" << static_cast<int>(game.rightPadGameMode) << "\n";
     out << "game.gyroGameMode=" << static_cast<int>(game.gyroGameMode) << "\n";
+    out << "desktop.triggerHaptics=" << (desktop.triggerHaptics ? 1 : 0) << "\n";
+    out << "game.triggerHaptics=" << (game.triggerHaptics ? 1 : 0) << "\n";
 
     writeProfile("desk_", desktop);
     writeProfile("game_", game);
@@ -86,6 +88,8 @@ void AppConfig::Load(const std::string& path) {
         else if (k == "disableLeftPadInGame") s.disableLeftPadInGame = (std::stoi(val) != 0);
         else if (key == "game.rightPadGameMode") game.rightPadGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
         else if (key == "game.gyroGameMode") game.gyroGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
+        else if (key == "desktop.triggerHaptics") desktop.triggerHaptics = (std::stoi(val) != 0);
+        else if (key == "game.triggerHaptics") game.triggerHaptics = (std::stoi(val) != 0);
         return true;
     };
 
