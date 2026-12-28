@@ -448,7 +448,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT;
 
     uint8_t curDpadMask = 0;
-    if (telemetry.leftPadTouch) {
+    if (!prof.disableLeftPadInGame && telemetry.leftPadTouch) {
         float nx = (telemetry.leftPadX - 0.5f) * 2.0f;
         float ny = (telemetry.leftPadY - 0.5f) * 2.0f;
         float dz = prof.leftPadDeadzone;
@@ -457,6 +457,7 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
         if (nx < -dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_LEFT;  curDpadMask |= 0x04; }
         if (nx >  dz) { report.wButtons |= XUSB_GAMEPAD_DPAD_RIGHT; curDpadMask |= 0x08; }
     }
+
     // Тактильный щелчок только при входе в краевую зону D-Pad или смене направления
     if (curDpadMask != 0 && curDpadMask != prevLeftDpadMask_ && config.enableTrackpadHaptics) {
         ValveHid::TriggerHaptic(gamepad, 1, 0, 900, 2); // Двойной тактильный щелчок левого трекпада
