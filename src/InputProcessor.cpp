@@ -161,7 +161,11 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
             return true;
         }
 
-       bool btnY      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH) || ((rawBtns & 0x02) != 0);
+        uint8_t rawBtns = 0;
+        bool dummyL = false, dummyR = false;
+        ValveHid::PollStickCapacitiveTouch(dummyL, dummyR, &rawBtns);
+        
+        bool btnY      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH) || ((rawBtns & 0x02) != 0);
         bool btnB      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST)  || ((rawBtns & 0x08) != 0);
         bool btnX      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST);
         bool btnRB     = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
