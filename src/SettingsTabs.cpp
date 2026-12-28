@@ -43,87 +43,91 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         return (requestedTabIdx == idx) ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
     };
 
-    // 1. ОБЩИЕ (разделены на 3 логические зоны)
+    // 1. ОБЩИЕ (с прокручиваемой областью и закреплённым нижним футером)
     if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
         if (requestedTabIdx == -1) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
-        // Зона 1: Виброотдача и звук
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-        ImGui::BeginChild("GenZoneFeedback", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-        ImGui::TextDisabled("%s", isRu ? "ОТКЛИК И ЗВУК КОНТРОЛЛЕРА" : "HAPTICS & AUDIO FEEDBACK");
-        ImGui::Spacing();
+        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -58.0f), ImGuiChildFlags_None);
+        {
+            // Зона 1: Виброотдача и звук
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+            ImGui::BeginChild("GenZoneFeedback", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::TextDisabled("%s", isRu ? "ОТКЛИК И ЗВУК КОНТРОЛЛЕРА" : "HAPTICS & AUDIO FEEDBACK");
+            ImGui::Spacing();
 
-        if (ImGui::Checkbox(tr.enableRumbleLabel, &processor.config.enableRumble)) needSave = true;
-        if (processor.config.enableRumble) {
-            ImGui::Text("%s", tr.rumbleStrengthLabel);
-            ImGui::SetNextItemWidth(380.0f);
-            float rumblePct = processor.config.rumbleStrength * 100.0f;
-            if (ImGui::SliderFloat("##RumblePct", &rumblePct, 10.0f, 150.0f, "%.0f%%")) {
-                processor.config.rumbleStrength = rumblePct / 100.0f;
+            if (ImGui::Checkbox(tr.enableRumbleLabel, &processor.config.enableRumble)) needSave = true;
+            if (processor.config.enableRumble) {
+                ImGui::Text("%s", tr.rumbleStrengthLabel);
+                ImGui::SetNextItemWidth(380.0f);
+                float rumblePct = processor.config.rumbleStrength * 100.0f;
+                if (ImGui::SliderFloat("##RumblePct", &rumblePct, 10.0f, 150.0f, "%.0f%%")) {
+                    processor.config.rumbleStrength = rumblePct / 100.0f;
+                    needSave = true;
+                }
+            }
+
+            if (ImGui::Checkbox(tr.enableHapticsLabel, &processor.config.enableTrackpadHaptics)) needSave = true;
+            if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
+
+            ImGui::Spacing();
+            ImGui::Text("%s", tr.startupChimeLabel);
+            ImGui::SetNextItemWidth(340.0f);
+            int chimeIdx = static_cast<int>(processor.config.startupChime);
+            if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 8)) {
+                processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
+                processor.PlayStartupChime();
                 needSave = true;
             }
-        }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
 
-        if (ImGui::Checkbox(tr.enableHapticsLabel, &processor.config.enableTrackpadHaptics)) needSave = true;
-        if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
+            ImGui::Spacing();
 
-        ImGui::Spacing();
-        ImGui::Text("%s", tr.startupChimeLabel);
-        ImGui::SetNextItemWidth(340.0f);
-        int chimeIdx = static_cast<int>(processor.config.startupChime);
-        if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 8)) {
-            processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
-            processor.PlayStartupChime();
-            needSave = true;
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
+            // Зона 2: Система, управление и питание
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+            ImGui::BeginChild("GenZoneSystem", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::TextDisabled("%s", isRu ? "СИСТЕМА И ПИТАНИЕ" : "SYSTEM & POWER");
+            ImGui::Spacing();
 
-        ImGui::Spacing();
+            if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
+            if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
+                AppConfig::ApplyWindowsStartup(processor.config.runAtStartup);
+                needSave = true;
+            }
+            if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
 
-        // Зона 2: Система, управление и питание
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-        ImGui::BeginChild("GenZoneSystem", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-        ImGui::TextDisabled("%s", isRu ? "СИСТЕМА И ПИТАНИЕ" : "SYSTEM & POWER");
-        ImGui::Spacing();
+            ImGui::Spacing();
+            ImGui::Text("%s", tr.autoSleepLabel);
+            ImGui::SetNextItemWidth(380.0f);
+            if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
 
-        if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
-        if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
-            AppConfig::ApplyWindowsStartup(processor.config.runAtStartup);
-            needSave = true;
-        }
-        if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
+            ImGui::Spacing();
 
-        ImGui::Spacing();
-        ImGui::Text("%s", tr.autoSleepLabel);
-        ImGui::SetNextItemWidth(380.0f);
-        if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
+            // Зона 3: Совместимость со старыми играми (USB-донгл)
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+            ImGui::BeginChild("GenZoneCompat", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
+            ImGui::Spacing();
 
-        ImGui::Spacing();
-
-        // Зона 3: Совместимость со старыми играми (USB-донгл)
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-        ImGui::BeginChild("GenZoneCompat", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-        ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
-        ImGui::Spacing();
-
-        if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
-        ImGui::Spacing();
-        if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(320.0f, 34.0f))) {
-            ValveHid::RestartValveUsbTree();
+            if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
+            ImGui::Spacing();
+            if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(320.0f, 34.0f))) {
+                ValveHid::RestartValveUsbTree();
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
         }
         ImGui::EndChild();
-        ImGui::PopStyleVar();
 
         DrawTabFooter(tr.btnResetDefaults, "ResetGen", [&]() { processor.config.ResetGeneral(); }, needSave);
         ImGui::EndTabItem();
     }
 
     // 2. ТРЕКПАДЫ
-    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+    if (ImGui::BeginTabItem(tr.tabTrackpads, nullptr, tabFlags(1))) {
         if (requestedTabIdx == -1) currentTabIdx = 1;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -176,7 +180,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 3. СТИКИ
-    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+    if (ImGui::BeginTabItem(tr.tabSticks, nullptr, tabFlags(2))) {
         if (requestedTabIdx == -1) currentTabIdx = 2;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -198,7 +202,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
-        ImGui::SameLine();
+                ImGui::SameLine();
         ImGui::BeginChild("SticksRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
         Visualizer::DrawSticksBox(processor.telemetry, prof, tr);
         ImGui::EndChild();
@@ -206,8 +210,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         DrawTabFooter(tr.btnResetDefaults, "ResetSticks", [&]() { prof.ResetSticks(); }, needSave);
         ImGui::EndTabItem();
     }
-        // 4. ТРИГГЕРЫ
-    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+
+    // 4. ТРИГГЕРЫ
+    if (ImGui::BeginTabItem(tr.tabTriggers, nullptr, tabFlags(3))) {
         if (requestedTabIdx == -1) currentTabIdx = 3;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -239,7 +244,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 5. ГИРОСКОП
-    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+    if (ImGui::BeginTabItem(tr.tabGyro, nullptr, tabFlags(4))) {
         if (requestedTabIdx == -1) currentTabIdx = 4;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -295,10 +300,11 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+    // 6. ГОРЯЧИЕ КЛАВИШИ
+    if (ImGui::BeginTabItem(tr.tabHotkeys, nullptr, tabFlags(5))) {
         if (requestedTabIdx == -1) currentTabIdx = 5;
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
-        ImGui::BeginChild("HotkeysScroll", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::BeginChild("HotkeysScroll", ImVec2(0, -58.0f), ImGuiChildFlags_Border, ImGuiWindowFlags_AlwaysUseWindowPadding);
 
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float btnH = 22.0f;
@@ -379,12 +385,13 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-    // 7. ДИАГНОСТИКА
-   if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0)) && processor.config.showDiagnosticsTab) {
+    // 7. ДИАГНОСТИКА (открывается без дублирующего BeginTabItem)
+    if (processor.config.showDiagnosticsTab && ImGui::BeginTabItem(tr.tabDiagnostics, nullptr, tabFlags(6))) {
         if (requestedTabIdx == -1) currentTabIdx = 6;
         DiagnosticsTab::Render(processor, tr);
+        ImGui::EndTabItem();
     }
-    
+
     // Подсказка навигации бамперами в правом краю строки вкладок
     {
         const bool isRu = (processor.config.language == AppLanguage::Russian);
@@ -398,7 +405,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::PopStyleColor(3);
         ImGui::EndDisabled();
     }
-    
+
     ImGui::EndTabBar();
 }
 
