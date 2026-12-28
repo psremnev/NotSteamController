@@ -40,8 +40,6 @@ struct LangStrings {
     const char* showDiagLabel;
     const char* runAtStartupLabel;
     const char* autoSleepLabel;
-    const char* powerOffBtnLabel;
-    const char* trayHint;
 
     // Трекпады
     const char* rightPadDesktopSens;
@@ -71,7 +69,6 @@ struct LangStrings {
 
     // Горячие клавиши
     const char* hotkeysHeader;
-    const char* hotkeysFixedHint;
     const char* screenshotTooltip;
     const char* chordActionNames[7];
     const char* comboSteamY;
@@ -79,10 +76,6 @@ struct LangStrings {
     const char* comboSteamX;
     const char* comboSteamRB;
     const char* comboSteamLB;
-    const char* comboSteamDUp;
-    const char* comboSteamDDown;
-    const char* comboSteamDRight;
-    const char* comboLongPress;
 
     // Панель визуализации
     const char* liveTestTitle;
@@ -138,7 +131,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
             "Переключить окно (Alt + Tab)", "Диспетчер задач (Ctrl+Shift+Esc)"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
-        "Steam + D-Pad Вверх", "Steam + D-Pad Вниз", "Steam + D-Pad Вправо", "Долгое удержание Steam (5 сек)",
 
         "ПРОВЕРКА ВВОДА", "Триггеры (LT / RT)", "Трекпады и стики", "Гироскоп и ёмкостные датчики",
         "Левый стик (Касание)", "Правый стик (Касание)", "Левый трекпад", "Правый трекпад",
@@ -185,7 +177,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
             "Switch Window (Alt + Tab)", "Task Manager (Ctrl+Shift+Esc)"
         },
         "Steam + Y", "Steam + B", "Steam + X", "Steam + RB (R1)", "Steam + LB (L1)",
-        "Steam + D-Pad Up", "Steam + D-Pad Down", "Steam + D-Pad Right", "Long Hold Steam (5 sec)",
 
         "INPUT VISUALIZER", "Triggers (LT / RT)", "Trackpads & Sticks", "Gyroscope & Capacitive Sensors",
         "Left Stick (Touch)", "Right Stick (Touch)", "Left Trackpad", "Right Trackpad",
