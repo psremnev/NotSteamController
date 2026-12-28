@@ -83,6 +83,7 @@ struct AppConfig {
     AppLanguage language = AppLanguage::Russian;
     AppMode currentMode = AppMode::Desktop;
     bool soundFeedback = true;
+    StartupChimeType startupChime = StartupChimeType::SteamClassic;
     bool enableRumble = true;
     float rumbleStrength = 1.0f;
     bool enableTrackpadHaptics = true;
@@ -118,6 +119,7 @@ struct AppConfig {
         enableSteamChords = true;
         autoSleepMinutes = 15;
         showDiagnosticsTab = false;
+        startupChime = StartupChimeType::SteamClassic;
     }
 
     void ResetHotkeys() {
