@@ -240,6 +240,11 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
                 actionRef = static_cast<ChordAction>(actIdx);
                 needSave = true;
             }
+            if (actionRef == ChordAction::Screenshot && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+                ImGui::BeginTooltip();
+                ImGui::TextUnformatted(tr.screenshotTooltip);
+                ImGui::EndTooltip();
+            }
         };
 
         drawChordRow(tr.comboSteamY,      "##ActY",      processor.config.chordSteamY);
