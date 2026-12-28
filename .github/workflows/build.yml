@@ -80,16 +80,6 @@ jobs:
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Inspect Triton Haptic Constants
-        run: |
-          Get-ChildItem -Path "build\_deps\sdl3-src\src\joystick\hidapi" -Filter "*.h" | ForEach-Object {
-            $m = Select-String -Path $_.FullName -Pattern "LIZARD|HAPTIC_LFO|HAPTIC_PULSE|OutputReportMsg" -Context 1,6
-            if ($m) {
-              Write-Host "=== FILE: $($_.Name) ==="
-              $m
-            }
-          }
-
       - name: Build Executable
         run: cmake --build build --config Release --parallel
 
