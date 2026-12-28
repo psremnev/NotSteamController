@@ -37,7 +37,7 @@ public:
 
     void EnableValveFullMode(bool resetConfirmation = false);
     void PowerOffController();
-    void ResetIdleTimer();
+    void ReconnectViGEm();
 
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
     void SetMode(AppMode mode, bool silent = false);
