@@ -65,7 +65,7 @@ struct AppConfig {
     float rumbleStrength = 1.0f;
     bool enableTrackpadHaptics = true;
     bool enableSteamChords = true;
-    bool showDiagnosticsTab = true; // По умолчанию включено для отладки, потом можно скрыть
+    bool showDiagnosticsTab = false; // По умолчанию включено для отладки, потом можно скрыть
     bool runAtStartup = false;
     int autoSleepMinutes = 15;
     
