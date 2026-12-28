@@ -152,9 +152,6 @@ bool InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
         }
 
         uint32_t rawBtns = 0;
-        bool dummyL = false, dummyR = false;
-        ValveHid::PollStickCapacitiveTouch(dummyL, dummyR, &rawBtns);
-
         bool btnY      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH)          || ((rawBtns & TritonProtocol::LBUTTON_Y) != 0);
         bool btnB      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST)           || ((rawBtns & TritonProtocol::LBUTTON_B) != 0);
         bool btnX      = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST)           || ((rawBtns & TritonProtocol::LBUTTON_X) != 0);
@@ -280,10 +277,20 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
     SDL_GetGamepadTouchpadFinger(gamepad, 0, 0, &telemetry.leftPadTouch, &telemetry.leftPadX, &telemetry.leftPadY, &lp);
     SDL_GetGamepadTouchpadFinger(gamepad, 1, 0, &telemetry.rightPadTouch, &telemetry.rightPadX, &telemetry.rightPadY, &rp);
 
-    // Ёмкостные датчики стиков напрямую из сырого потока Valve (байты 4 и 5, маска 0x10)
+    // Ёмкостные датчики стиков напрямую из SDL3 (драйвер SDL_hidapi_steam_triton)
     telemetry.leftStickTouch = false;
     telemetry.rightStickTouch = false;
-    ValveHid::PollStickCapacitiveTouch(telemetry.leftStickTouch, telemetry.rightStickTouch);
+    SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
+    if (joy) {
+        int nBtns = SDL_GetNumJoystickButtons(joy);
+        // Кнопки 0..19 — стандартные кнопки Triton, начиная с 20 идут CapSense-датчики
+        for (int i = 20; i < nBtns; ++i) {
+            if (SDL_GetJoystickButton(joy, i)) {
+                if (i % 2 == 0) telemetry.rightStickTouch = true;
+                else telemetry.leftStickTouch = true;
+            }
+        }
+    }
 
     float gyro[3] = {0.0f, 0.0f, 0.0f};
     if (SDL_GetGamepadSensorData(gamepad, SDL_SENSOR_GYRO, gyro, 3)) {
