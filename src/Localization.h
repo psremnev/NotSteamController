@@ -70,6 +70,8 @@ struct LangStrings {
 
     // Горячие клавиши
     const char* hotkeysHeader;
+    const char* hintSteamButton;
+    const char* hintDotsButton;
     const char* screenshotTooltip;
     const char* chordActionNames[7];
     const char* comboSteamY;
@@ -124,7 +126,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Состояние гироскопа:", "АКТИВЕН", "Ожидание активации", "Инвертировать вертикальную ось (Y)",
         "Чувствительность гироскопа", "Компенсация мёртвой зоны в играх",
 
-        "Комбинации при удержании кнопки Steam (Guide):",
+        "Комбинации при удержании кнопки Steam (Guide):", "— открывает настройки (повторное нажатие закрывает их)",
+        "— переключает режимы (Рабочий стол / Игровой)",
         "Скриншоты автоматически сохраняются в стандартную папку Windows:\nИзображения -> Снимки экрана (Pictures\\Screenshots)",
         {
             "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)",
@@ -169,7 +172,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Gyroscope Status:", "ACTIVE", "Idle (waiting)", "Invert Vertical Axis (Y)",
         "Gyroscope Sensitivity", "In-Game Stick Deadzone Compensation",
 
-        "Combinations while holding Steam (Guide) button:",
+        "Combinations while holding Steam (Guide) button:", "— opens settings (press again to close)",
+        "— toggles modes (Desktop / Game)",
         "Screenshots are automatically saved to the default Windows folder:\nPictures -> Screenshots",
         {
             "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)",
