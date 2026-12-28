@@ -64,8 +64,9 @@ struct AppConfig {
     bool enableTrackpadHaptics = true;
     bool enableSteamChords = true;
     bool showDiagnosticsTab = true; // По умолчанию включено для отладки, потом можно скрыть
+    bool runAtStartup = false;
     int autoSleepMinutes = 15;
-
+    
     ProfileSettings desktop;
     ProfileSettings game;
 
