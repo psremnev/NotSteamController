@@ -279,6 +279,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     auto lastTime = std::chrono::steady_clock::now();
     float hidKeepAliveTimer = 0.0f;
     bool needSave = false;
+    bool wasGameBeforeOverlay = false;
 
     while (g_appRunning) {
         MSG msg;
@@ -318,22 +319,43 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (!activeGamepad) tryAttachExistingGamepad();
         }
 
+        static bool wasGameBeforeOverlay = false;
+        static bool prevWindowVisible = true;
+
         if (activeGamepad) {
             processor.ProcessFrame(activeGamepad, dt);
-            if (processor.toggleOverlayRequested) {
-                processor.toggleOverlayRequested = false;
-                if (IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
-                    ShowWindow(hwnd, SW_HIDE); // Сворачиваем обратно в игру
-                } else {
-                    ShowWindow(hwnd, SW_RESTORE);
-                    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-                    SetForegroundWindow(hwnd);
-                    SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-                }
+        }
+
+        // 1. Обработка нажатия кнопки Steam (показать или свернуть окно настроек)
+        if (processor.toggleOverlayRequested) {
+            processor.toggleOverlayRequested = false;
+            bool isVis = (IsWindowVisible(hwnd) && !IsIconic(hwnd));
+            if (isVis) {
+                ShowWindow(hwnd, SW_HIDE);
+            } else {
+                ShowWindow(hwnd, SW_RESTORE);
+                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                SetForegroundWindow(hwnd);
+                SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
             }
         }
 
-        if (IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+        // 2. Отслеживаем видимость окна: при открытии включаем «Рабочий стол», при закрытии возвращаем «Игровой»
+        bool curWindowVisible = (IsWindowVisible(hwnd) && !IsIconic(hwnd));
+        if (curWindowVisible && !prevWindowVisible) {
+            if (processor.config.currentMode == AppMode::Game) {
+                wasGameBeforeOverlay = true;
+                processor.SetMode(AppMode::Desktop);
+            }
+        } else if (!curWindowVisible && prevWindowVisible) {
+            if (wasGameBeforeOverlay) {
+                wasGameBeforeOverlay = false;
+                processor.SetMode(AppMode::Game);
+            }
+        }
+        prevWindowVisible = curWindowVisible;
+
+        if (curWindowVisible) {
             const auto& tr = GetStrings(processor.config.language);
 
             ImGui_ImplDX11_NewFrame();
@@ -422,6 +444,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
             // 3. ВКЛАДКИ НАСТРОЕК + ВИЗУАЛИЗАТОРЫ + ДИАГНОСТИКА
             SettingsTabs::Render(processor, activeGamepad != nullptr, tr, needSave);
+
+            if (ImGui::IsAnyItemHovered()) {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            }
 
             if (needSave && !ImGui::IsAnyItemActive()) {
                 processor.config.Save();
