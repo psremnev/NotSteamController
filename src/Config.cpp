@@ -1,4 +1,23 @@
 #include "Config.h"
+#include <Windows.h>
+
+void AppConfig::ApplyWindowsStartup(bool enable) {
+    HKEY hKey = nullptr;
+    const wchar_t* subKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, subKey, 0, KEY_SET_VALUE, &hKey) == ERROR_SUCCESS) {
+        if (enable) {
+            wchar_t exePath[MAX_PATH] = {0};
+            GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+            std::wstring quoted = L"\"" + std::wstring(exePath) + L"\"";
+            RegSetValueExW(hKey, L"NotSteamController", 0, REG_SZ,
+                reinterpret_cast<const BYTE*>(quoted.c_str()),
+                static_cast<DWORD>((quoted.size() + 1) * sizeof(wchar_t)));
+        } else {
+            RegDeleteValueW(hKey, L"NotSteamController");
+        }
+        RegCloseKey(hKey);
+    }
+}
 
 void AppConfig::Save(const std::string& path) const {
     std::ofstream out(path);
@@ -27,13 +46,15 @@ void AppConfig::Save(const std::string& path) const {
     out << "rumbleStrength=" << rumbleStrength << "\n";
     out << "enableTrackpadHaptics=" << (enableTrackpadHaptics ? 1 : 0) << "\n";
     out << "enableSteamChords=" << (enableSteamChords ? 1 : 0) << "\n";
-    out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
     out << "showDiagnosticsTab=" << (showDiagnosticsTab ? 1 : 0) << "\n";
+    out << "runAtStartup=" << (runAtStartup ? 1 : 0) << "\n";
+    out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
 
     writeProfile("desk_", desktop);
     writeProfile("game_", game);
 
     out << "chordSteamY=" << static_cast<int>(chordSteamY) << "\n";
+    out << "chordSteamB=" << static_cast<int>(chordSteamB) << "\n";
     out << "chordSteamX=" << static_cast<int>(chordSteamX) << "\n";
     out << "chordSteamRB=" << static_cast<int>(chordSteamRB) << "\n";
     out << "chordSteamLB=" << static_cast<int>(chordSteamLB) << "\n";
@@ -41,7 +62,6 @@ void AppConfig::Save(const std::string& path) const {
     out << "chordSteamDDown=" << static_cast<int>(chordSteamDDown) << "\n";
     out << "chordSteamDRight=" << static_cast<int>(chordSteamDRight) << "\n";
     out << "chordLongPress=" << static_cast<int>(chordLongPress) << "\n";
-    out << "chordSteamB=" << static_cast<int>(chordSteamB) << "\n";
 }
 
 void AppConfig::Load(const std::string& path) {
@@ -84,8 +104,11 @@ void AppConfig::Load(const std::string& path) {
             else if (key == "rumbleStrength") rumbleStrength = std::stof(val);
             else if (key == "enableTrackpadHaptics") enableTrackpadHaptics = (std::stoi(val) != 0);
             else if (key == "enableSteamChords") enableSteamChords = (std::stoi(val) != 0);
+            else if (key == "showDiagnosticsTab") showDiagnosticsTab = (std::stoi(val) != 0);
+            else if (key == "runAtStartup") runAtStartup = (std::stoi(val) != 0);
             else if (key == "autoSleepMinutes") autoSleepMinutes = std::stoi(val);
             else if (key == "chordSteamY") chordSteamY = static_cast<ChordAction>(std::stoi(val));
+            else if (key == "chordSteamB") chordSteamB = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamX") chordSteamX = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamRB") chordSteamRB = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamLB") chordSteamLB = static_cast<ChordAction>(std::stoi(val));
@@ -93,8 +116,6 @@ void AppConfig::Load(const std::string& path) {
             else if (key == "chordSteamDDown") chordSteamDDown = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordSteamDRight") chordSteamDRight = static_cast<ChordAction>(std::stoi(val));
             else if (key == "chordLongPress") chordLongPress = static_cast<ChordAction>(std::stoi(val));
-            else if (key == "chordSteamB") chordSteamB = static_cast<ChordAction>(std::stoi(val));
-            else if (key == "showDiagnosticsTab") showDiagnosticsTab = (std::stoi(val) != 0);
         } catch (...) {}
     }
 }
