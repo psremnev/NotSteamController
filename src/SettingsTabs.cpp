@@ -25,7 +25,7 @@ static void DrawTabFooter(const char* resetLabel, const char* idSuffix, ResetFun
     ImGui::PopStyleColor(3);
 }
 
-void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, bool& needSave) {
+void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, bool& needSave, int& requestedTabIdx, int& currentTabIdx) {
     (void)hasGamepad;
     const float vizWidth = 340.0f;
     bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
@@ -33,8 +33,13 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     if (!ImGui::BeginTabBar("SettingsTabs", ImGuiTabBarFlags_None)) return;
 
+    auto tabFlags = [&](int idx) -> ImGuiTabItemFlags {
+        return (requestedTabIdx == idx) ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+    };
+
     // 1. ОБЩИЕ (разделены на 3 логические зоны)
-    if (ImGui::BeginTabItem(tr.tabGeneral)) {
+    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+        if (requestedTabIdx == -1) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
         // Зона 1: Виброотдача и звук
@@ -112,7 +117,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 2. ТРЕКПАДЫ
-    if (ImGui::BeginTabItem(tr.tabTrackpads)) {
+    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+        if (requestedTabIdx == -1) currentTabIdx = 1;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
@@ -164,7 +170,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 3. СТИКИ
-    if (ImGui::BeginTabItem(tr.tabSticks)) {
+    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+        if (requestedTabIdx == -1) currentTabIdx = 2;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
@@ -194,7 +201,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
         // 4. ТРИГГЕРЫ
-    if (ImGui::BeginTabItem(tr.tabTriggers)) {
+    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+        if (requestedTabIdx == -1) currentTabIdx = 3;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
@@ -225,7 +233,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 5. ГИРОСКОП
-    if (ImGui::BeginTabItem(tr.tabGyro)) {
+    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+        if (requestedTabIdx == -1) currentTabIdx = 4;
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
@@ -280,8 +289,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-    // 6. ГОРЯЧИЕ КЛАВИШИ
-    if (ImGui::BeginTabItem(tr.tabHotkeys)) {
+    if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
+        if (requestedTabIdx == -1) currentTabIdx = 5;
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
         ImGui::BeginChild("HotkeysScroll", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
 
@@ -365,10 +374,25 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     }
 
     // 7. ДИАГНОСТИКА
-    if (processor.config.showDiagnosticsTab) {
+   if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0)) && processor.config.showDiagnosticsTab) {
+        if (requestedTabIdx == -1) currentTabIdx = 6;
         DiagnosticsTab::Render(processor, tr);
     }
+    
+    // Подсказка навигации бамперами в правом краю строки вкладок
+    {
+        const bool isRu = (processor.config.language == AppLanguage::Russian);
+        const char* hintText = isRu ? "[LB / RB] Вкладки" : "[LB / RB] Tabs";
 
+        ImGui::BeginDisabled();
+        ImGui::PushStyleColor(ImGuiCol_Tab, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+        ImGui::PushStyleColor(ImGuiCol_TabHovered, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+        ImGui::PushStyleColor(ImGuiCol_TabActive, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+        ImGui::TabItemButton(hintText, ImGuiTabItemFlags_Trailing | ImGuiTabItemFlags_NoTooltip);
+        ImGui::PopStyleColor(3);
+        ImGui::EndDisabled();
+    }
+    
     ImGui::EndTabBar();
 }
 
