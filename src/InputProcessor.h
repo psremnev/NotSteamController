@@ -32,12 +32,12 @@ public:
 
     bool InitViGEm();
     void ShutdownViGEm();
+    void ReconnectViGEm();
     bool IsViGEmReady() const { return vigemConnected_; }
     int GetViGEmErrorCode() const { return vigemErrorCode_; }
 
     void EnableValveFullMode(bool resetConfirmation = false);
     void PowerOffController();
-    void ReconnectViGEm();
 
     void ProcessFrame(SDL_Gamepad* gamepad, float dt);
     void SetMode(AppMode mode, bool silent = false);
