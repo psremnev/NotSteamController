@@ -351,6 +351,46 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     tryAttachExistingGamepad();
     processor.InitViGEm();
 
+    if (processor.config.restartUsbOnStartup) {
+        int splashSize = 220;
+        int sx = workArea.left + ((workArea.right - workArea.left) - splashSize) / 2;
+        int sy = workArea.top + ((workArea.bottom - workArea.top) - splashSize) / 2;
+
+        HWND splash = CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED,
+            L"STATIC", L"", WS_POPUP,
+            sx, sy, splashSize, splashSize, nullptr, nullptr, hInstance, nullptr);
+
+        SetLayeredWindowAttributes(splash, 0, 0, LWA_ALPHA);
+        ShowWindow(splash, SW_SHOWNOACTIVATE);
+
+        HDC hdc = GetDC(splash);
+        RECT rc = { 0, 0, splashSize, splashSize };
+        HBRUSH bg = CreateSolidBrush(RGB(15, 20, 28));
+        FillRect(hdc, &rc, bg);
+        DeleteObject(bg);
+        DrawIconEx(hdc, (splashSize - 96) / 2, (splashSize - 96) / 2, g_appIcon, 96, 96, 0, nullptr, DI_NORMAL);
+        ReleaseDC(splash, hdc);
+
+        // Плавное появление (Fade-In)
+        for (int alpha = 0; alpha <= 255; alpha += 25) {
+            SetLayeredWindowAttributes(splash, 0, static_cast<BYTE>(alpha), LWA_ALPHA);
+            Sleep(12);
+        }
+
+        ValveHid::RestartValveUsbTree();
+
+        // Плавное исчезновение (Fade-Out)
+        for (int alpha = 255; alpha >= 0; alpha -= 25) {
+            SetLayeredWindowAttributes(splash, 0, static_cast<BYTE>(alpha), LWA_ALPHA);
+            Sleep(12);
+        }
+        DestroyWindow(splash);
+    }
+
+    ShowWindow(hwnd, SW_SHOWDEFAULT);
+    UpdateWindow(hwnd);
+    
     if (processor.config.currentMode == AppMode::Game) {
         ValveHid::RestartValveUsbTree();
     }
@@ -407,8 +447,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             g_osdMode = processor.config.currentMode;
             g_osdTimer = 2.2f;
             if (g_osdHwnd) {
+                SetWindowPos(g_osdHwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
                 InvalidateRect(g_osdHwnd, nullptr, TRUE);
-                ShowWindow(g_osdHwnd, SW_SHOWNOACTIVATE);
+                UpdateWindow(g_osdHwnd);
             }
         }
         if (g_osdTimer > 0.0f) {
