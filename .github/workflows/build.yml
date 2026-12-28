@@ -13,38 +13,49 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate App Icon
+            - name: Generate App Icon
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "src" | Out-Null
           python -c '
-          import struct
+          import struct, math
+
+          def dist_to_seg(px, py, ax, ay, bx, by):
+              vx, vy = bx - ax, by - ay
+              wx, wy = px - ax, py - ay
+              len_sq = vx*vx + vy*vy
+              t = max(0.0, min(1.0, (wx*vx + wy*vy) / len_sq)) if len_sq > 0.0001 else 0.0
+              return math.hypot(px - (ax + t*vx), py - (ay + t*vy))
 
           def render_bmp(size):
               pixels = bytearray(size * size * 4)
-              half = (size - 1) / 2.0
-              rad = size * (29.0 / 64.0)
-              s = size / 64.0
-              circles = [
-                  (20.0*s, 30.0*s, 9.0*s, (0x48, 0x33, 0x22, 0xFF)),
-                  (20.0*s, 30.0*s, 7.2*s, (0x33, 0x24, 0x18, 0xFF)),
-                  (44.0*s, 30.0*s, 9.0*s, (0x48, 0x33, 0x22, 0xFF)),
-                  (44.0*s, 30.0*s, 7.2*s, (0x33, 0x24, 0x18, 0xFF)),
-                  (26.0*s, 41.0*s, 4.2*s, (0xF2, 0x9D, 0x2E, 0xFF)),
-                  (32.0*s, 27.0*s, 3.2*s, (0xFA, 0xF0, 0xE6, 0xFF)),
-              ]
+              s = size / 128.0
               for y in range(size):
                   for x in range(size):
-                      dx = (x - half) / rad
-                      dy = (y - half) / rad
-                      d = dx*dx + dy*dy
+                      nx, ny = (x + 0.5) / s, (y + 0.5) / s
+                      dist = math.hypot(nx - 64.0, ny - 64.0)
+                      if dist > 60.0:
+                          continue
                       idx = ((size - 1 - y) * size + x) * 4
-                      if d <= 1.0:
-                          bg = (0xE6, 0x96, 0x28, 0xFF) if d > 0.86 else (0x26, 0x1B, 0x13, 0xFF)
-                          pixels[idx:idx+4] = bytes(bg)
-                      for cx, cy, r, col in circles:
-                          if (x - cx)**2 + (y - cy)**2 <= r*r:
-                              pixels[idx:idx+4] = bytes(col)
+                      grad = ny / 128.0
+                      r = int(14 + 18 * grad)
+                      g = int(68 + 72 * grad)
+                      b = int(138 + 90 * grad)
+
+                      d1 = math.hypot(nx - 77.0, ny - 46.0)
+                      d2 = math.hypot(nx - 51.0, ny - 82.0)
+                      dl1 = dist_to_seg(nx, ny, 77.0, 46.0, 51.0, 82.0)
+                      dl2 = dist_to_seg(nx, ny, 16.0, 68.0, 51.0, 82.0)
+                      in_white = (12.5 <= d1 <= 21.0) or (d1 <= 7.5) or (7.5 <= d2 <= 15.5) or (dl1 <= 6.0) or (dl2 <= 6.0)
+                      if in_white:
+                          r, g, b = 244, 248, 252
+
+                      diag = abs((nx - 64.0) - (ny - 64.0)) / 1.41421356
+                      if (49.0 <= dist <= 60.0) or (diag <= 5.5 and dist <= 56.0):
+                          r, g, b = 220, 53, 48
+
+                      pixels[idx:idx+4] = bytes((b, g, r, 255))
+
               and_mask = bytes(((size + 31) // 32) * 4 * size)
               bih = struct.pack("<IIIHHIIIIII", 40, size, size*2, 1, 32, 0, len(pixels) + len(and_mask), 0, 0, 0, 0)
               return bih + bytes(pixels) + and_mask
