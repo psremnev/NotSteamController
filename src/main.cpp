@@ -245,8 +245,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     processor.InitViGEm();
 
     SDL_Gamepad* activeGamepad = nullptr;
-
-    float delayedInitTimer = 0.0f;
     
     auto openTargetGamepad = [&](SDL_JoystickID id) {
         if (activeGamepad) {
@@ -257,7 +255,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         if (activeGamepad) {
             SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
             processor.EnableValveFullMode();
-            delayedInitTimer = 1.0f;
         }
     };
     
@@ -325,10 +322,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         lastTime = now;
 
         hidKeepAliveTimer += dt;
-        if (hidKeepAliveTimer >= 3.0f) {
+        if (hidKeepAliveTimer >= 2.0f) {
             hidKeepAliveTimer = 0.0f;
             if (!activeGamepad) tryAttachExistingGamepad();
-            else processor.EnableValveFullMode();
         }
 
         if (delayedInitTimer > 0.0f && activeGamepad) {
