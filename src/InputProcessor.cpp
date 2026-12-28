@@ -280,7 +280,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         case GyroActivationMode::LeftBumperHold:
             telemetry.gyroActive = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
             break;
-        case GyroActivationMode::LeftTrigger:
+        case GyroActivationMode::LeftTriggerHold:
             telemetry.gyroActive = (telemetry.leftTrigger >= prof.leftTriggerThreshold);
             break;
         case GyroActivationMode::AlwaysOn:
