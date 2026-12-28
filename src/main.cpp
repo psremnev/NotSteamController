@@ -6,7 +6,6 @@
 #include <string>
 
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
 
 #include "imgui.h"
 #include "imgui_impl_win32.h"
@@ -112,7 +111,7 @@ HICON CreateAppControllerIcon() {
     HBITMAP hMask = CreateBitmap(w, h, 1, 1, nullptr);
     ReleaseDC(nullptr, hdc);
 
-    if (!bits) return LoadIconW(nullptr, IDI_APPLICATION);
+    if (!bits) return LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
 
     auto setPx = [&](int x, int y, uint32_t argb) {
         if (x >= 0 && x < w && y >= 0 && y < h) bits[y * w + x] = argb;
