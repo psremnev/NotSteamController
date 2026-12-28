@@ -92,6 +92,7 @@ struct LangStrings {
     const wchar_t* trayOpen;
     const wchar_t* trayExit;
 };
+
 inline const LangStrings& GetStrings(AppLanguage lang) {
     static const LangStrings ru = {
         "Язык:", "Контроллер:", "Не подключен", "Драйвер:",
@@ -108,7 +109,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Тактильный отклик трекпадов (щёлканье при движении)",
         "Аккорды кнопки Steam (системные комбинации)", "Показывать вкладку «Диагностика»",
         "Запускать вместе с Windows", "Автовыключение при бездействии (мин, 0 = откл.)",
-        "Выключить контроллер сейчас", "Закрытие окна сворачивает программу в трей. Выход — через трей.",
 
         "Правый трекпад: скорость курсора мыши", "Левый трекпад: скорость колеса прокрутки",
         "Правый трекпад: чувствительность правого стика", "Левый трекпад: мёртвая зона крестовины (D-Pad)",
@@ -125,7 +125,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Чувствительность гироскопа", "Компенсация мёртвой зоны в играх",
 
         "Комбинации при удержании кнопки Steam (Guide):",
-        "Встроенные жесты: Steam + Правый трекпад = Мышь | Steam + RT/LT = ЛКМ/ПКМ | Правая кнопка меню (•••) = Смена профиля",
         "Скриншоты автоматически сохраняются в стандартную папку Windows:\nИзображения -> Снимки экрана (Pictures\\Screenshots)",
         {
             "Ничего не делать", "Выключить контроллер", "Переключить профиль (Стол / Игра)",
@@ -155,10 +154,10 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Trackpad Haptic Feedback (clicks on touch)",
         "Steam Button Chords (System shortcuts)", "Show Diagnostics Tab",
         "Start with Windows", "Auto-Sleep Idle Timeout (min, 0 = off)",
-        "Turn Off Controller Now", "Closing window minimizes to tray. Use tray icon to exit.",
 
         "Right Trackpad: Mouse Cursor Speed", "Left Trackpad: Scroll Wheel Speed",
-        "Right Trackpad: Right Stick Sensitivity", "Left Trackpad: D-Pad Deadzone", "Disable Left Trackpad (D-Pad) in Game Mode",
+        "Right Trackpad: Right Stick Sensitivity", "Left Trackpad: D-Pad Deadzone",
+        "Disable Left Trackpad (D-Pad) in Game Mode",
 
         "Left Stick Deadzone", "Right Stick Deadzone", "Stick Sensitivity Multiplier",
 
@@ -171,7 +170,6 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         "Gyroscope Sensitivity", "In-Game Stick Deadzone Compensation",
 
         "Combinations while holding Steam (Guide) button:",
-        "Built-in chords: Steam + Right Pad = Mouse | Steam + RT/LT = LMB/RMB | Right Menu Button (•••) = Toggle Profile",
         "Screenshots are automatically saved to the default Windows folder:\nPictures -> Screenshots",
         {
             "Do Nothing", "Turn Off Controller", "Toggle Profile (Desktop / Game)",
