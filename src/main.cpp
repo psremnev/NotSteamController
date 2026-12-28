@@ -2,6 +2,7 @@
 #include "AppIcon.h"
 #include "Localization.h"
 #include "InputProcessor.h"
+#include "ValveHid.h"
 #include "SettingsTabs.h"
 #include "imgui.h"
 #include "imgui_impl_win32.h"
