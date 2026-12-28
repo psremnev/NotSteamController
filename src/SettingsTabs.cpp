@@ -42,12 +42,12 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         return (requestedTabIdx == idx) ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
     };
 
-    // 1. ОБЩИЕ (с прокручиваемой областью и закреплённым нижним футером)
+    // 1. ОБЩИЕ
     if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
-        if (requestedTabIdx == -1) currentTabIdx = 0;
+        if (ImGui::IsItemClicked()) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
-        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -58.0f), ImGuiChildFlags_None);
+        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -52.0f), ImGuiChildFlags_None);
         {
             // Зона 1: Виброотдача и звук
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
@@ -127,51 +127,56 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     // 2. ТРЕКПАДЫ
     if (ImGui::BeginTabItem(tr.tabTrackpads, nullptr, tabFlags(1))) {
-        if (requestedTabIdx == -1) currentTabIdx = 1;
-        float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
+        if (ImGui::IsItemClicked()) currentTabIdx = 1;
 
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
-        ImGui::BeginChild("TrackpadsLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::BeginChild("TrackpadsBody", ImVec2(0, -52.0f), ImGuiChildFlags_None);
+        {
+            float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
-        if (!isDesktop) {
-            ImGui::Text("%s", tr.gameOutputModeLabel);
-            ImGui::SetNextItemWidth(-1);
-            const char* outModes[3] = { tr.gameOutputStick, tr.gameOutputMouse, tr.gameOutputDisabled };
-            int rpMode = static_cast<int>(prof.rightPadGameMode);
-            if (ImGui::Combo("##RightPadGameMode", &rpMode, outModes, 3)) {
-                prof.rightPadGameMode = static_cast<GameAimOutputMode>(rpMode);
-                needSave = true;
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+            ImGui::BeginChild("TrackpadsLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+
+            if (!isDesktop) {
+                ImGui::Text("%s", tr.gameOutputModeLabel);
+                ImGui::SetNextItemWidth(-1);
+                const char* outModes[3] = { tr.gameOutputStick, tr.gameOutputMouse, tr.gameOutputDisabled };
+                int rpMode = static_cast<int>(prof.rightPadGameMode);
+                if (ImGui::Combo("##RightPadGameMode", &rpMode, outModes, 3)) {
+                    prof.rightPadGameMode = static_cast<GameAimOutputMode>(rpMode);
+                    needSave = true;
+                }
+                ImGui::Spacing();
             }
-            ImGui::Spacing();
-        }
 
-        ImGui::BeginDisabled(!isDesktop && prof.rightPadGameMode == GameAimOutputMode::Disabled);
-        ImGui::Text("%s", tr.rightPadDesktopSens);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##TpMouse", &prof.rightPadSens, 300.0f, 4000.0f, "%.0f")) needSave = true;
-        ImGui::EndDisabled();
-
-        ImGui::Spacing();
-        if (isDesktop) {
-            ImGui::Text("%s", tr.leftPadDesktopScroll);
+            ImGui::BeginDisabled(!isDesktop && prof.rightPadGameMode == GameAimOutputMode::Disabled);
+            ImGui::Text("%s", tr.rightPadDesktopSens);
             ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##TpScroll", &prof.leftPadSens, 200.0f, 3500.0f, "%.0f")) needSave = true;
-        } else {
-            ImGui::Spacing();
-            if (ImGui::Checkbox(tr.disableLeftPadGameLabel, &prof.disableLeftPadInGame)) needSave = true;
-
-            ImGui::BeginDisabled(prof.disableLeftPadInGame);
-            ImGui::Text("%s", tr.leftPadGameDpadDz);
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##TpDpadDz", &prof.leftPadDeadzone, 0.15f, 0.65f, "%.2f")) needSave = true;
+            if (ImGui::SliderFloat("##TpMouse", &prof.rightPadSens, 300.0f, 4000.0f, "%.0f")) needSave = true;
             ImGui::EndDisabled();
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
 
-        ImGui::SameLine();
-        ImGui::BeginChild("TrackpadsRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
-        Visualizer::DrawTrackpadsBox(processor.telemetry, prof, !isDesktop, tr);
+            ImGui::Spacing();
+            if (isDesktop) {
+                ImGui::Text("%s", tr.leftPadDesktopScroll);
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::SliderFloat("##TpScroll", &prof.leftPadSens, 200.0f, 3500.0f, "%.0f")) needSave = true;
+            } else {
+                ImGui::Spacing();
+                if (ImGui::Checkbox(tr.disableLeftPadGameLabel, &prof.disableLeftPadInGame)) needSave = true;
+
+                ImGui::BeginDisabled(prof.disableLeftPadInGame);
+                ImGui::Text("%s", tr.leftPadGameDpadDz);
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::SliderFloat("##TpDpadDz", &prof.leftPadDeadzone, 0.15f, 0.65f, "%.2f")) needSave = true;
+                ImGui::EndDisabled();
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+
+            ImGui::SameLine();
+            ImGui::BeginChild("TrackpadsRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            Visualizer::DrawTrackpadsBox(processor.telemetry, prof, !isDesktop, tr);
+            ImGui::EndChild();
+        }
         ImGui::EndChild();
 
         DrawTabFooter(tr.btnResetDefaults, "ResetTp", [&]() { prof.ResetTrackpads(!isDesktop); }, needSave);
@@ -180,30 +185,35 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     // 3. СТИКИ
     if (ImGui::BeginTabItem(tr.tabSticks, nullptr, tabFlags(2))) {
-        if (requestedTabIdx == -1) currentTabIdx = 2;
-        float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
+        if (ImGui::IsItemClicked()) currentTabIdx = 2;
 
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
-        ImGui::BeginChild("SticksLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-        ImGui::Text("%s", tr.leftStickDeadzone);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##LsDz", &prof.leftStickDeadzone, 0.0f, 0.40f, "%.2f")) needSave = true;
+        ImGui::BeginChild("SticksBody", ImVec2(0, -52.0f), ImGuiChildFlags_None);
+        {
+            float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
-        ImGui::Spacing();
-        ImGui::Text("%s", tr.rightStickDeadzone);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##RsDz", &prof.rightStickDeadzone, 0.0f, 0.40f, "%.2f")) needSave = true;
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+            ImGui::BeginChild("SticksLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::Text("%s", tr.leftStickDeadzone);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##LsDz", &prof.leftStickDeadzone, 0.0f, 0.40f, "%.2f")) needSave = true;
 
-        ImGui::Spacing();
-        ImGui::Text("%s", tr.stickSensitivity);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##StickSens", &prof.stickSensitivity, 0.50f, 1.50f, "%.2fx")) needSave = true;
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
+            ImGui::Spacing();
+            ImGui::Text("%s", tr.rightStickDeadzone);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##RsDz", &prof.rightStickDeadzone, 0.0f, 0.40f, "%.2f")) needSave = true;
 
-                ImGui::SameLine();
-        ImGui::BeginChild("SticksRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
-        Visualizer::DrawSticksBox(processor.telemetry, prof, tr);
+                        ImGui::Spacing();
+            ImGui::Text("%s", tr.stickSensitivity);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##StickSens", &prof.stickSensitivity, 0.50f, 1.50f, "%.2fx")) needSave = true;
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+
+            ImGui::SameLine();
+            ImGui::BeginChild("SticksRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            Visualizer::DrawSticksBox(processor.telemetry, prof, tr);
+            ImGui::EndChild();
+        }
         ImGui::EndChild();
 
         DrawTabFooter(tr.btnResetDefaults, "ResetSticks", [&]() { prof.ResetSticks(); }, needSave);
@@ -212,30 +222,35 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     // 4. ТРИГГЕРЫ
     if (ImGui::BeginTabItem(tr.tabTriggers, nullptr, tabFlags(3))) {
-        if (requestedTabIdx == -1) currentTabIdx = 3;
-        float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
+        if (ImGui::IsItemClicked()) currentTabIdx = 3;
 
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
-        ImGui::BeginChild("TriggersLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-        ImGui::Text("%s", tr.leftTriggerThreshold);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##LtThresh", &prof.leftTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
+        ImGui::BeginChild("TriggersBody", ImVec2(0, -52.0f), ImGuiChildFlags_None);
+        {
+            float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
-        ImGui::Spacing();
-        ImGui::Text("%s", tr.rightTriggerThreshold);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##RtThresh", &prof.rightTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+            ImGui::BeginChild("TriggersLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::Text("%s", tr.leftTriggerThreshold);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##LtThresh", &prof.leftTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
 
-        ImGui::Spacing();
-        if (ImGui::Checkbox(tr.hairTriggerMode, &prof.hairTriggerMode)) needSave = true;
-        if (ImGui::Checkbox(tr.triggerHapticsLabel, &prof.triggerHaptics)) needSave = true;
+            ImGui::Spacing();
+            ImGui::Text("%s", tr.rightTriggerThreshold);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##RtThresh", &prof.rightTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
 
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
+            ImGui::Spacing();
+            if (ImGui::Checkbox(tr.hairTriggerMode, &prof.hairTriggerMode)) needSave = true;
+            if (ImGui::Checkbox(tr.triggerHapticsLabel, &prof.triggerHaptics)) needSave = true;
 
-        ImGui::SameLine();
-        ImGui::BeginChild("TriggersRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
-        Visualizer::DrawTriggersBox(processor.telemetry, prof, tr);
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+
+            ImGui::SameLine();
+            ImGui::BeginChild("TriggersRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            Visualizer::DrawTriggersBox(processor.telemetry, prof, tr);
+            ImGui::EndChild();
+        }
         ImGui::EndChild();
 
         DrawTabFooter(tr.btnResetDefaults, "ResetTrig", [&]() { prof.ResetTriggers(); }, needSave);
@@ -244,55 +259,60 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     // 5. ГИРОСКОП
     if (ImGui::BeginTabItem(tr.tabGyro, nullptr, tabFlags(4))) {
-        if (requestedTabIdx == -1) currentTabIdx = 4;
-        float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
+        if (ImGui::IsItemClicked()) currentTabIdx = 4;
 
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
-        ImGui::BeginChild("GyroLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::BeginChild("GyroBody", ImVec2(0, -52.0f), ImGuiChildFlags_None);
+        {
+            float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
-        if (!isDesktop) {
-            ImGui::Text("%s", tr.gameOutputModeLabel);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+            ImGui::BeginChild("GyroLeft", ImVec2(leftW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+
+            if (!isDesktop) {
+                ImGui::Text("%s", tr.gameOutputModeLabel);
+                ImGui::SetNextItemWidth(-1);
+                const char* outModes[3] = { tr.gameOutputStick, tr.gameOutputMouse, tr.gameOutputDisabled };
+                int gyroMode = static_cast<int>(prof.gyroGameMode);
+                if (ImGui::Combo("##GyroGameMode", &gyroMode, outModes, 3)) {
+                    prof.gyroGameMode = static_cast<GameAimOutputMode>(gyroMode);
+                    needSave = true;
+                }
+                ImGui::Spacing();
+            }
+
+            ImGui::BeginDisabled(!isDesktop && prof.gyroGameMode == GameAimOutputMode::Disabled);
+            ImGui::Text("%s", tr.gyroActivationLabel);
             ImGui::SetNextItemWidth(-1);
-            const char* outModes[3] = { tr.gameOutputStick, tr.gameOutputMouse, tr.gameOutputDisabled };
-            int gyroMode = static_cast<int>(prof.gyroGameMode);
-            if (ImGui::Combo("##GyroGameMode", &gyroMode, outModes, 3)) {
-                prof.gyroGameMode = static_cast<GameAimOutputMode>(gyroMode);
+            int gyroIdx = static_cast<int>(prof.gyroActivation);
+            if (ImGui::Combo("##GyroAct", &gyroIdx, tr.gyroActOptions, 5)) {
+                prof.gyroActivation = static_cast<GyroActivationMode>(gyroIdx);
                 needSave = true;
             }
+
+            ImGui::Text("%s", tr.gyroStatusLabel);
+            ImGui::SameLine();
+            ImGui::TextColored(processor.telemetry.gyroActive ? ImVec4(0.25f, 0.95f, 0.45f, 1.0f) : ImVec4(0.55f, 0.60f, 0.68f, 1.0f),
+                "[*] %s", processor.telemetry.gyroActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
+
+            if (ImGui::Checkbox(tr.gyroInvertY, &prof.invertGyroY)) needSave = true;
+
             ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
+
+            ImGui::Text("%s", tr.gyroSensLabel);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
+            ImGui::EndDisabled();
+
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+
+            ImGui::SameLine();
+            ImGui::BeginChild("GyroRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            Visualizer::DrawGyroBox(processor.telemetry, prof, tr);
+            ImGui::EndChild();
         }
-
-        ImGui::BeginDisabled(!isDesktop && prof.gyroGameMode == GameAimOutputMode::Disabled);
-        ImGui::Text("%s", tr.gyroActivationLabel);
-        ImGui::SetNextItemWidth(-1);
-        int gyroIdx = static_cast<int>(prof.gyroActivation);
-        if (ImGui::Combo("##GyroAct", &gyroIdx, tr.gyroActOptions, 5)) {
-            prof.gyroActivation = static_cast<GyroActivationMode>(gyroIdx);
-            needSave = true;
-        }
-
-        ImGui::Text("%s", tr.gyroStatusLabel);
-        ImGui::SameLine();
-        ImGui::TextColored(processor.telemetry.gyroActive ? ImVec4(0.25f, 0.95f, 0.45f, 1.0f) : ImVec4(0.55f, 0.60f, 0.68f, 1.0f),
-            "[*] %s", processor.telemetry.gyroActive ? tr.gyroStatusActive : tr.gyroStatusIdle);
-
-        if (ImGui::Checkbox(tr.gyroInvertY, &prof.invertGyroY)) needSave = true;
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
-
-        ImGui::Text("%s", tr.gyroSensLabel);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::SliderFloat("##GyroSens", &prof.gyroSens, 1.0f, 80.0f, "%.1f")) needSave = true;
-        ImGui::EndDisabled();
-
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
-
-        ImGui::SameLine();
-        ImGui::BeginChild("GyroRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
-        Visualizer::DrawGyroBox(processor.telemetry, prof, tr);
         ImGui::EndChild();
 
         DrawTabFooter(tr.btnResetDefaults, "ResetGyro", [&]() { prof.ResetGyro(!isDesktop); }, needSave);
@@ -301,9 +321,10 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
     // 6. ГОРЯЧИЕ КЛАВИШИ
     if (ImGui::BeginTabItem(tr.tabHotkeys, nullptr, tabFlags(5))) {
-        if (requestedTabIdx == -1) currentTabIdx = 5;
+        if (ImGui::IsItemClicked()) currentTabIdx = 5;
+
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
-        ImGui::BeginChild("HotkeysScroll", ImVec2(0, -58.0f), ImGuiChildFlags_Border, ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::BeginChild("HotkeysScroll", ImVec2(0, -52.0f), ImGuiChildFlags_Border, ImGuiWindowFlags_AlwaysUseWindowPadding);
 
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float btnH = 22.0f;
@@ -384,9 +405,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-    // 7. ДИАГНОСТИКА (открывается без дублирующего BeginTabItem)
+    // 7. ДИАГНОСТИКА
     if (processor.config.showDiagnosticsTab && ImGui::BeginTabItem(tr.tabDiagnostics, nullptr, tabFlags(6))) {
-        if (requestedTabIdx == -1) currentTabIdx = 6;
+        if (ImGui::IsItemClicked()) currentTabIdx = 6;
         DiagnosticsTab::Render(processor, tr);
         ImGui::EndTabItem();
     }
@@ -396,7 +417,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         const bool isRu = (processor.config.language == AppLanguage::Russian);
         const char* hintText = isRu ? "[LB / RB] Вкладки" : "[LB / RB] Tabs";
 
-        ImGui::BeginDisabled();
+                ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Tab, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
         ImGui::PushStyleColor(ImGuiCol_TabHovered, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
         ImGui::PushStyleColor(ImGuiCol_TabActive, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -409,3 +430,5 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 }
 
 } // namespace SettingsTabs
+
+            
