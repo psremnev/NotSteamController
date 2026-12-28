@@ -63,24 +63,26 @@ void InputProcessor::PowerOffController() {
 
 void InputProcessor::ResetIdleTimer() { lastActivityTime_ = std::chrono::steady_clock::now(); }
 
-void InputProcessor::SetMode(AppMode mode) {
+oid InputProcessor::SetMode(AppMode mode) {
     if (config.currentMode == mode) return;
     config.currentMode = mode;
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
 
-    if (mode == AppMode::Game && currentGamepad_) {
-        EnableValveFullMode();
+    if (currentGamepad_) {
+        if (mode == AppMode::Game) {
+            EnableValveFullMode();
+        }
+        SDL_SetGamepadSensorEnabled(currentGamepad_, SDL_SENSOR_GYRO, false);
+        SDL_SetGamepadSensorEnabled(currentGamepad_, SDL_SENSOR_GYRO, true);
     }
 
     if (config.soundFeedback) {
         if (config.currentMode == AppMode::Desktop) {
-            // Мягкий двойной тон (220 Гц -> 165 Гц)
             ValveHid::PlayControllerTone(currentGamepad_, 220, 85, 3500);
             Sleep(90);
             ValveHid::PlayControllerTone(currentGamepad_, 165, 110, 3500);
         } else {
-            // Бодрый двойной тон вверх (165 Гц -> 247 Гц)
             ValveHid::PlayControllerTone(currentGamepad_, 165, 85, 3500);
             Sleep(90);
             ValveHid::PlayControllerTone(currentGamepad_, 247, 110, 3500);
@@ -89,6 +91,7 @@ void InputProcessor::SetMode(AppMode mode) {
         ValveHid::TriggerHaptic(currentGamepad_, 0, 500, 1200, 2);
         ValveHid::TriggerHaptic(currentGamepad_, 1, 500, 1200, 2);
     }
+}
 
     if (config.currentMode == AppMode::Desktop && vigemConnected_) {
         XUSB_REPORT emptyReport{};
