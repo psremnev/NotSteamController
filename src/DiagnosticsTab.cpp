@@ -5,7 +5,7 @@
 
 namespace DiagnosticsTab {
 
-void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr) {
+void Render(const InputProcessor& processor, const LangStrings& tr) {
     (void)hasGamepad;
     if (!processor.config.showDiagnosticsTab) return;
 
