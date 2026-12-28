@@ -92,4 +92,5 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
 
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3 /wd4828)
+    target_link_options(${PROJECT_NAME} PRIVATE "/MANIFESTUAC:level='requireAdministrator' uiAccess='false'")
 endif()
