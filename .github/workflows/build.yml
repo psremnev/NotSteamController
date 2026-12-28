@@ -16,7 +16,7 @@ jobs:
       - name: Generate App Icon
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "installer" | Out-Null
+          New-Item -ItemType Directory -Force -Path "src" | Out-Null
           python -c '
           import struct
 
@@ -56,8 +56,10 @@ jobs:
           off2 = off1 + len(img64)
           dir1 = struct.pack("<BBBBHHII", 64, 64, 0, 0, 1, 32, len(img64), off1)
           dir2 = struct.pack("<BBBBHHII", 128, 128, 0, 0, 1, 32, len(img128), off2)
-          with open("installer/app.ico", "wb") as f:
+          with open("src/app.ico", "wb") as f:
               f.write(header + dir1 + dir2 + img64 + img128)
+          '
+          Set-Content -Path "src\app.rc" -Value '1 ICON "app.ico"'
 
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
