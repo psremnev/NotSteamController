@@ -32,6 +32,7 @@ public:
     bool toggleOverlayRequested = false;
     bool InitViGEm();
     bool IsViGEmConnected() const { return vigemConnected_; }
+    uint8_t prevLeftDpadMask_ = 0;
     DriverStatus GetDriverStatus() const { return driverStatus_; }
 
     void EnableValveFullMode();
