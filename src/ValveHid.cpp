@@ -14,6 +14,7 @@ static std::vector<std::string> g_ff00Paths;
 static bool g_handlesInitialized = false;
 static bool g_lastLeftCap = false;
 static bool g_lastRightCap = false;
+static uint8_t g_lastRawBtnByte = 0;
 
 static void EnsureValveHandles() {
     if (g_handlesInitialized) return;
@@ -140,7 +141,7 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
     TriggerHaptic(gamepad, 1, amplitude, periodUs, cycles);
 }
 
-void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
+void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint8_t* outRawBtnByte) {
     EnsureValveHandles();
 
     unsigned char buf[64] = {0};
@@ -149,6 +150,7 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
         int n = 0;
         while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
             if (n >= 6) {
+                g_lastRawBtnByte = buf[2]; // Байт 2: 0x02 = Y, 0x08 = B
                 g_lastRightCap = (buf[4] & 0x10) != 0;
                 g_lastLeftCap  = (buf[5] & 0x01) != 0;
             }
@@ -157,6 +159,7 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
 
     outLeftTouch = g_lastLeftCap;
     outRightTouch = g_lastRightCap;
+    if (outRawBtnByte) *outRawBtnByte = g_lastRawBtnByte;
 }
 
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
