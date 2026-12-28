@@ -1,7 +1,7 @@
 #pragma once
-#include "InputProcessor.h"
 #include "Localization.h"
+#include "InputProcessor.h"
 
 namespace SettingsTabs {
-    void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, bool& needSave);
+    void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, bool& needSave, int& requestedTabIdx, int& currentTabIdx);
 }
