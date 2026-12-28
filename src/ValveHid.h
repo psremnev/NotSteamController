@@ -16,13 +16,18 @@ struct ValveHidInterfaceInfo {
 
 namespace TritonProtocol {
     constexpr uint8_t REPORT_ID_FEATURE = 0x01;
-
     // Официальные битовые маски из SDL_hidapi_steam_triton.c (32-битное слово кнопок: байты 2..5)
     constexpr uint32_t LBUTTON_A             = 0x00000001;
     constexpr uint32_t LBUTTON_B             = 0x00000002;
     constexpr uint32_t LBUTTON_X             = 0x00000004;
     constexpr uint32_t LBUTTON_Y             = 0x00000008;
+    constexpr uint32_t LBUTTON_R             = 0x00000200; // RB
+    constexpr uint32_t LBUTTON_DPAD_DOWN     = 0x00000400;
+    constexpr uint32_t LBUTTON_DPAD_RIGHT    = 0x00000800;
+    constexpr uint32_t LBUTTON_DPAD_LEFT     = 0x00001000;
+    constexpr uint32_t LBUTTON_DPAD_UP       = 0x00002000;
     constexpr uint32_t LBUTTON_STEAM         = 0x00010000;
+    constexpr uint32_t LBUTTON_L             = 0x00080000; // LB
     constexpr uint32_t RIGHT_JOYSTICK_TOUCH  = 0x00100000;
     constexpr uint32_t LEFT_JOYSTICK_TOUCH   = 0x01000000;
 }
@@ -36,7 +41,7 @@ namespace ValveHid {
 
     void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude = 300, uint16_t period = 1000, uint16_t count = 1);
     void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t amplitude = 1800);
-    void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint8_t* outRawBtnByte = nullptr);
+    void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons = nullptr);
     void SwitchToBluetooth(SDL_Gamepad* gamepad);
     void PowerOffController(SDL_Gamepad* gamepad);
 }
