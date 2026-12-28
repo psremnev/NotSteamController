@@ -329,15 +329,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (!activeGamepad) tryAttachExistingGamepad();
         }
 
-        if (delayedInitTimer > 0.0f && activeGamepad) {
-            delayedInitTimer -= dt;
-            if (delayedInitTimer <= 0.0f) {
-                processor.EnableValveFullMode();
-                SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, false);
-                SDL_SetGamepadSensorEnabled(activeGamepad, SDL_SENSOR_GYRO, true);
-            }
-        }
-
         static bool wasGameBeforeOverlay = false;
         static bool prevWindowVisible = true;
 
