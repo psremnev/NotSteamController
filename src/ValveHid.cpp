@@ -14,7 +14,7 @@ static std::vector<std::string> g_ff00Paths;
 static bool g_handlesInitialized = false;
 static bool g_lastLeftCap = false;
 static bool g_lastRightCap = false;
-static uint8_t g_lastRawBtnByte = 0;
+static uint32_t g_lastRawButtons = 0;
 
 static void EnsureValveHandles() {
     if (g_handlesInitialized) return;
@@ -141,35 +141,28 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16
     TriggerHaptic(gamepad, 1, amplitude, periodUs, cycles);
 }
 
-void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint8_t* outRawBtnByte) {
+void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons) {
     EnsureValveHandles();
-    while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
-         if (n >= 6) {
-             uint32_t btns = static_cast<uint32_t>(buf[2]) |
-                             (static_cast<uint32_t>(buf[3]) << 8) |
-                             (static_cast<uint32_t>(buf[4]) << 16) |
-                             (static_cast<uint32_t>(buf[5]) << 24);
-             g_lastRawBtnByte = static_cast<uint8_t>(btns & 0xFF);
-             g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
-             g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
-         }
-     }
+
     unsigned char buf[64] = {0};
     for (SDL_hid_device* h : g_valveHandles) {
         if (!h) continue;
         int n = 0;
         while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
             if (n >= 6) {
-                g_lastRawBtnByte = buf[2]; // Байт 2: 0x02 = Y, 0x08 = B
-                g_lastRightCap = (buf[4] & 0x10) != 0;
-                g_lastLeftCap  = (buf[5] & 0x01) != 0;
+                g_lastRawButtons = static_cast<uint32_t>(buf[2]) |
+                                   (static_cast<uint32_t>(buf[3]) << 8) |
+                                   (static_cast<uint32_t>(buf[4]) << 16) |
+                                   (static_cast<uint32_t>(buf[5]) << 24);
+                g_lastRightCap = (g_lastRawButtons & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
+                g_lastLeftCap  = (g_lastRawButtons & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
             }
         }
     }
 
     outLeftTouch = g_lastLeftCap;
     outRightTouch = g_lastRightCap;
-    if (outRawBtnByte) *outRawBtnByte = g_lastRawBtnByte;
+    if (outRawButtons) *outRawButtons = g_lastRawButtons;
 }
 
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
