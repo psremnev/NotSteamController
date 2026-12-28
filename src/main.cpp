@@ -303,13 +303,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
                 Uint16 vid = SDL_GetJoystickVendorForID(event.gdevice.which);
                 Uint16 pid = SDL_GetJoystickProductForID(event.gdevice.which);
-                if (vid == 0x045E && pid == 0x028E) continue; // Игнорируем виртуальный Xbox 360
+                ValveHid::LogDebug("SDL_EVENT_GAMEPAD_ADDED | vid=" + std::to_string(vid) + " pid=" + std::to_string(pid));
+                if (vid == 0x045E && pid == 0x028E) continue;
 
                 bool hasValve = activeGamepad && (SDL_GetJoystickVendorForID(SDL_GetGamepadID(activeGamepad)) == 0x28DE);
                 if (vid == 0x28DE || (!activeGamepad && !hasValve)) {
                     openTargetGamepad(event.gdevice.which);
                 }
             } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
+                ValveHid::LogDebug("SDL_EVENT_GAMEPAD_REMOVED");
                 if (activeGamepad && SDL_GetGamepadID(activeGamepad) == event.gdevice.which) {
                     SDL_CloseGamepad(activeGamepad);
                     activeGamepad = nullptr;
