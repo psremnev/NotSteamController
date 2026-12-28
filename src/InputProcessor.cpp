@@ -65,6 +65,7 @@ void InputProcessor::ResetIdleTimer() { lastActivityTime_ = std::chrono::steady_
 
 void InputProcessor::SetMode(AppMode mode, bool silent) {
     if (config.currentMode == mode) return;
+    ValveHid::LogDebug(std::string("SetMode() -> ") + (mode == AppMode::Game ? "GAME" : "DESKTOP") + (silent ? " (silent)" : ""));
     config.currentMode = mode;
     mouseAccumX_ = mouseAccumY_ = scrollAccumY_ = 0.0f;
     config.Save();
