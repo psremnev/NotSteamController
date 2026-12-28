@@ -67,9 +67,6 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (hasGamepad) {
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.18f, 0.20f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.70f, 0.22f, 0.24f, 1.0f));
-            if (ImGui::Button(tr.powerOffBtnLabel, ImVec2(290, 40))) {
-                processor.PowerOffController();
-            }
             ImGui::PopStyleColor(2);
             ImGui::Spacing();
         }
@@ -243,15 +240,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         drawChordRow(tr.comboSteamX,      "##ActX",      processor.config.chordSteamX);
         drawChordRow(tr.comboSteamRB,     "##ActRB",     processor.config.chordSteamRB);
         drawChordRow(tr.comboSteamLB,     "##ActLB",     processor.config.chordSteamLB);
-        drawChordRow(tr.comboSteamDUp,    "##ActDUp",    processor.config.chordSteamDUp);
-        drawChordRow(tr.comboSteamDDown,  "##ActDDown",  processor.config.chordSteamDDown);
-        drawChordRow(tr.comboSteamDRight, "##ActDRight", processor.config.chordSteamDRight);
-        drawChordRow(tr.comboLongPress,   "##ActLong",   processor.config.chordLongPress);
-
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
-        ImGui::TextWrapped("%s", tr.hotkeysFixedHint);
 
         ImGui::EndChild();
         ImGui::PopStyleVar();
