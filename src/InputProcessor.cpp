@@ -71,15 +71,15 @@ void InputProcessor::SetMode(AppMode mode) {
 
     if (config.soundFeedback) {
         if (config.currentMode == AppMode::Desktop) {
-            // Мягкий двойной сигнал вниз (Рабочий стол)
-            ValveHid::PlayControllerTone(currentGamepad_, 660, 60);
-            Sleep(65);
-            ValveHid::PlayControllerTone(currentGamepad_, 523, 80);
+            // Мягкий двойной тон (220 Гц -> 165 Гц)
+            ValveHid::PlayControllerTone(currentGamepad_, 220, 85, 3500);
+            Sleep(90);
+            ValveHid::PlayControllerTone(currentGamepad_, 165, 110, 3500);
         } else {
-            // Бодрый двойной сигнал вверх (Игровой режим)
-            ValveHid::PlayControllerTone(currentGamepad_, 523, 60);
-            Sleep(65);
-            ValveHid::PlayControllerTone(currentGamepad_, 784, 85);
+            // Бодрый двойной тон вверх (165 Гц -> 247 Гц)
+            ValveHid::PlayControllerTone(currentGamepad_, 165, 85, 3500);
+            Sleep(90);
+            ValveHid::PlayControllerTone(currentGamepad_, 247, 110, 3500);
         }
     } else if (config.enableTrackpadHaptics) {
         ValveHid::TriggerHaptic(currentGamepad_, 0, 500, 1200, 2);
