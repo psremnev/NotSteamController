@@ -1,6 +1,7 @@
 #include "SettingsTabs.h"
 #include "Visualizer.h"
 #include "DiagnosticsTab.h"
+#include "ValveHid.h"
 #include "imgui.h"
 #include <string>
 
@@ -25,21 +26,27 @@ static void DrawTabFooter(const char* resetLabel, const char* idSuffix, ResetFun
 }
 
 void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, bool& needSave) {
+    (void)hasGamepad;
     const float vizWidth = 340.0f;
     bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
     auto& prof = processor.config.ActiveProfile();
 
     if (!ImGui::BeginTabBar("SettingsTabs", ImGuiTabBarFlags_None)) return;
 
-    // 1. ОБЩИЕ
+    // 1. ОБЩИЕ (разделены на 3 логические зоны)
     if (ImGui::BeginTabItem(tr.tabGeneral)) {
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
-        ImGui::BeginChild("GeneralScroll", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        const bool isRu = (processor.config.language == AppLanguage::Russian);
+
+        // Зона 1: Виброотдача и звук
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+        ImGui::BeginChild("GenZoneFeedback", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::TextDisabled("%s", isRu ? "ОТКЛИК И ЗВУК КОНТРОЛЛЕРА" : "HAPTICS & AUDIO FEEDBACK");
+        ImGui::Spacing();
 
         if (ImGui::Checkbox(tr.enableRumbleLabel, &processor.config.enableRumble)) needSave = true;
         if (processor.config.enableRumble) {
             ImGui::Text("%s", tr.rumbleStrengthLabel);
-            ImGui::SetNextItemWidth(420.0f);
+            ImGui::SetNextItemWidth(380.0f);
             float rumblePct = processor.config.rumbleStrength * 100.0f;
             if (ImGui::SliderFloat("##RumblePct", &rumblePct, 10.0f, 150.0f, "%.0f%%")) {
                 processor.config.rumbleStrength = rumblePct / 100.0f;
@@ -48,39 +55,55 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         }
 
         if (ImGui::Checkbox(tr.enableHapticsLabel, &processor.config.enableTrackpadHaptics)) needSave = true;
+        if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
 
         ImGui::Spacing();
-        if (ImGui::Checkbox(tr.soundFeedbackLabel, &processor.config.soundFeedback)) needSave = true;
-        
         ImGui::Text("%s", tr.startupChimeLabel);
-        ImGui::SetNextItemWidth(320.0f);
+        ImGui::SetNextItemWidth(340.0f);
         int chimeIdx = static_cast<int>(processor.config.startupChime);
         if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 8)) {
             processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
             processor.PlayStartupChime();
             needSave = true;
         }
-        
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+
+        ImGui::Spacing();
+
+        // Зона 2: Система, управление и питание
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+        ImGui::BeginChild("GenZoneSystem", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::TextDisabled("%s", isRu ? "СИСТЕМА И ПИТАНИЕ" : "SYSTEM & POWER");
+        ImGui::Spacing();
+
         if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
-        if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
         if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
             AppConfig::ApplyWindowsStartup(processor.config.runAtStartup);
             needSave = true;
         }
+        if (ImGui::Checkbox(tr.showDiagLabel, &processor.config.showDiagnosticsTab)) needSave = true;
 
         ImGui::Spacing();
         ImGui::Text("%s", tr.autoSleepLabel);
-        ImGui::SetNextItemWidth(420.0f);
+        ImGui::SetNextItemWidth(380.0f);
         if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
 
         ImGui::Spacing();
-        if (hasGamepad) {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.18f, 0.20f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.70f, 0.22f, 0.24f, 1.0f));
-            ImGui::PopStyleColor(2);
-            ImGui::Spacing();
-        }
 
+        // Зона 3: Совместимость со старыми играми (USB-донгл)
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+        ImGui::BeginChild("GenZoneCompat", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+        ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
+        ImGui::Spacing();
+
+        if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
+        ImGui::Spacing();
+        if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(320.0f, 34.0f))) {
+            ValveHid::RestartValveUsbTree();
+        }
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
@@ -186,7 +209,6 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (ImGui::SliderFloat("##RtThresh", &prof.rightTriggerThreshold, 0.05f, 0.80f, "%.2f")) needSave = true;
 
         ImGui::Spacing();
-        
         if (ImGui::Checkbox(tr.hairTriggerMode, &prof.hairTriggerMode)) needSave = true;
         if (ImGui::Checkbox(tr.triggerHapticsLabel, &prof.triggerHaptics)) needSave = true;
 
@@ -202,7 +224,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::EndTabItem();
     }
 
-        // 5. ГИРОСКОП
+    // 5. ГИРОСКОП
     if (ImGui::BeginTabItem(tr.tabGyro)) {
         float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -318,7 +340,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::SameLine(300.0f);
             ImGui::SetNextItemWidth(-1);
             int actIdx = static_cast<int>(actionRef);
-            if (ImGui::Combo(id, &actIdx, tr.chordActionNames, 7)) {
+            if (ImGui::Combo(id, &actIdx, tr.chordActionNames, 8)) {
                 actionRef = static_cast<ChordAction>(actIdx);
                 needSave = true;
             }
