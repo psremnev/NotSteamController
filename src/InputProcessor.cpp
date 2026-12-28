@@ -353,7 +353,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
 void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
     const auto& prof = config.desktop;
 
-    // Левый трекпад -> Колесо прокрутки + тактильные щелчки
+    // Левый трекпад -> Колесо прокрутки + тактильный отклик через SDL_RumbleGamepad
     if (telemetry.leftPadTouch) {
         if (prevLeftTouch_) {
             float deltaY = prevLeftY_ - telemetry.leftPadY;
@@ -362,7 +362,7 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
                 hapticAccumLeft_ += std::abs(deltaY);
                 if (config.enableTrackpadHaptics && hapticAccumLeft_ >= 0.045f) {
                     hapticAccumLeft_ = 0.0f;
-                    ValveHid::TriggerHaptic(gamepad, 1, 260, 900, 1);
+                    SDL_RumbleGamepad(gamepad, 0, 16000, 14);
                 }
             }
         } else {
@@ -385,13 +385,12 @@ void InputProcessor::UpdateDesktopMode(SDL_Gamepad* gamepad, float dt) {
             float rawDy = smoothRightY_ - prevRightY_;
             float dist = std::hypot(rawDx, rawDy);
 
-            // Порог микрошума (убирает дрожание курсора, когда палец лежит неподвижно)
             if (dist > 0.0012f) {
                 SendMouseMove(rawDx * prof.rightPadSens, rawDy * prof.rightPadSens);
                 hapticAccumRight_ += dist;
                 if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.035f) {
                     hapticAccumRight_ = 0.0f;
-                    ValveHid::TriggerHaptic(gamepad, 0, 220, 800, 1);
+                    SDL_RumbleGamepad(gamepad, 0, 14000, 12);
                 }
             }
             prevRightX_ = smoothRightX_;
@@ -487,28 +486,35 @@ void InputProcessor::UpdateGameMode(SDL_Gamepad* gamepad, float dt) {
     float ryOut = -telemetry.rightStickY * 32767.0f;
     ApplyRadialDeadzone(rxOut, ryOut, prof.rightStickDeadzone, prof.stickSensitivity);
 
-    // Правый трекпад в Игровом режиме -> Прицеливание мышью (точнее и плавнее стика!)
+    // Правый трекпад в Игровом режиме -> Прицеливание мышью + тактильный отклик
     if (telemetry.rightPadTouch) {
         if (prevRightTouch_) {
             smoothRightX_ = smoothRightX_ * 0.45f + telemetry.rightPadX * 0.55f;
             smoothRightY_ = smoothRightY_ * 0.45f + telemetry.rightPadY * 0.55f;
             float rawDx = smoothRightX_ - prevRightX_;
             float rawDy = smoothRightY_ - prevRightY_;
-            if (std::hypot(rawDx, rawDy) > 0.0012f) {
+            float dist = std::hypot(rawDx, rawDy);
+            if (dist > 0.0012f) {
                 SendMouseMove(rawDx * prof.rightPadSens, rawDy * prof.rightPadSens);
+                hapticAccumRight_ += dist;
+                if (config.enableTrackpadHaptics && hapticAccumRight_ >= 0.035f) {
+                    hapticAccumRight_ = 0.0f;
+                    SDL_RumbleGamepad(gamepad, 0, 14000, 12);
+                }
             }
             prevRightX_ = smoothRightX_;
             prevRightY_ = smoothRightY_;
         } else {
             smoothRightX_ = prevRightX_ = telemetry.rightPadX;
             smoothRightY_ = prevRightY_ = telemetry.rightPadY;
+            hapticAccumRight_ = 0.0f;
         }
         prevRightTouch_ = true;
     } else {
         prevRightTouch_ = false;
     }
 
-    // Гироскоп в Игровом режиме -> Доводка прицела мышью (работает в любой игре без мёртвых зон!)
+    // Гироскоп в Игровом режиме -> Доводка прицела мышью
     if (telemetry.gyroActive) {
         float dx = -telemetry.gyroYaw * prof.gyroSens;
         float dy = -telemetry.gyroPitch * prof.gyroSens * (prof.invertGyroY ? -1.0f : 1.0f);
