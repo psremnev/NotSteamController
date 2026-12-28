@@ -33,6 +33,7 @@ struct ValveHidInterfaceInfo {
 namespace ValveHid {
     std::vector<ValveHidInterfaceInfo> EnumerateDevices();
     bool EnableFullMode(SDL_Gamepad* gamepad = nullptr);
+    bool RestartValveUsbTree();
     void RestoreLizardMode();
 
     void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t periodUs = 900, uint16_t count = 1);
