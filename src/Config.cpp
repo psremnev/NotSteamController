@@ -33,11 +33,14 @@ void AppConfig::Save(const std::string& path) const {
         out << p << "leftTriggerThreshold=" << s.leftTriggerThreshold << "\n";
         out << p << "rightTriggerThreshold=" << s.rightTriggerThreshold << "\n";
         out << p << "hairTriggerMode=" << (s.hairTriggerMode ? 1 : 0) << "\n";
+        out << p << "triggerHaptics=" << (s.triggerHaptics ? 1 : 0) << "\n";
         out << p << "gyroActivation=" << static_cast<int>(s.gyroActivation) << "\n";
         out << p << "gyroSens=" << s.gyroSens << "\n";
         out << p << "gameStickDeadzone=" << s.gameStickDeadzone << "\n";
         out << p << "invertGyroY=" << (s.invertGyroY ? 1 : 0) << "\n";
         out << p << "disableLeftPadInGame=" << (s.disableLeftPadInGame ? 1 : 0) << "\n";
+        out << p << "rightPadGameMode=" << static_cast<int>(s.rightPadGameMode) << "\n";
+        out << p << "gyroGameMode=" << static_cast<int>(s.gyroGameMode) << "\n";
     };
 
     out << "language=" << static_cast<int>(language) << "\n";
@@ -50,10 +53,6 @@ void AppConfig::Save(const std::string& path) const {
     out << "showDiagnosticsTab=" << (showDiagnosticsTab ? 1 : 0) << "\n";
     out << "runAtStartup=" << (runAtStartup ? 1 : 0) << "\n";
     out << "autoSleepMinutes=" << autoSleepMinutes << "\n";
-    out << "game.rightPadGameMode=" << static_cast<int>(game.rightPadGameMode) << "\n";
-    out << "game.gyroGameMode=" << static_cast<int>(game.gyroGameMode) << "\n";
-    out << "desktop.triggerHaptics=" << (desktop.triggerHaptics ? 1 : 0) << "\n";
-    out << "game.triggerHaptics=" << (game.triggerHaptics ? 1 : 0) << "\n";
 
     writeProfile("desk_", desktop);
     writeProfile("game_", game);
@@ -81,15 +80,14 @@ void AppConfig::Load(const std::string& path) {
         else if (k == "leftTriggerThreshold") s.leftTriggerThreshold = std::stof(val);
         else if (k == "rightTriggerThreshold") s.rightTriggerThreshold = std::stof(val);
         else if (k == "hairTriggerMode") s.hairTriggerMode = (std::stoi(val) != 0);
+        else if (k == "triggerHaptics") s.triggerHaptics = (std::stoi(val) != 0);
         else if (k == "gyroActivation") s.gyroActivation = static_cast<GyroActivationMode>(std::stoi(val));
         else if (k == "gyroSens") s.gyroSens = std::stof(val);
         else if (k == "gameStickDeadzone") s.gameStickDeadzone = std::stof(val);
         else if (k == "invertGyroY") s.invertGyroY = (std::stoi(val) != 0);
         else if (k == "disableLeftPadInGame") s.disableLeftPadInGame = (std::stoi(val) != 0);
-        else if (key == "game.rightPadGameMode") game.rightPadGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
-        else if (key == "game.gyroGameMode") game.gyroGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
-        else if (key == "desktop.triggerHaptics") desktop.triggerHaptics = (std::stoi(val) != 0);
-        else if (key == "game.triggerHaptics") game.triggerHaptics = (std::stoi(val) != 0);
+        else if (k == "rightPadGameMode") s.rightPadGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
+        else if (k == "gyroGameMode") s.gyroGameMode = static_cast<GameAimOutputMode>(std::stoi(val));
         return true;
     };
 
