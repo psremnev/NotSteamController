@@ -587,7 +587,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                 ImGui::Spacing();
 
                 ImDrawList* dl = ImGui::GetWindowDrawList();
-                const float btnH = 22.0f;
+                const float btnH = 24.0f;
+                const float gapBetween = 32.0f;
+                float totalRowW = (24.0f + 6.0f + ImGui::CalcTextSize(tr.hintSteamButton).x)
+                                + gapBetween
+                                + (24.0f + 6.0f + ImGui::CalcTextSize(tr.hintDotsButton).x);
+                
+                float rowStartX = (ImGui::GetWindowContentRegionMax().x - totalRowW) * 0.5f;
+                if (rowStartX > 0.0f) ImGui::SetCursorPosX(rowStartX);
 
                 {
                     ImVec2 p = ImGui::GetCursorScreenPos();
