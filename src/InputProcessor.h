@@ -31,6 +31,7 @@ public:
     ~InputProcessor();
 
     bool InitViGEm();
+    bool showModeOsdRequested = false;
     void ShutdownViGEm();
     bool IsViGEmReady() const { return vigemConnected_; }
     int GetViGEmErrorCode() const { return vigemErrorCode_; }
