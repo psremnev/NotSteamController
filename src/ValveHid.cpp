@@ -9,28 +9,36 @@
 
 namespace ValveHid {
 
-static std::vector<SDL_hid_device*> g_valveHandles;
+#pragma pack(push, 1)
+struct TritonHapticPulsePacket {
+    uint8_t report_id;    // 0x81 = ID_OUT_REPORT_HAPTIC_PULSE
+    uint8_t side;         // 0x01 = Left, 0x02 = Right, 0x03 = Both
+    uint16_t on_us;
+    uint16_t off_us;
+    uint16_t repeat_count;
+};
+
+struct TritonLfoTonePacket {
+    uint8_t report_id;    // 0x83 = ID_OUT_REPORT_HAPTIC_LFO_TONE
+    uint8_t side;         // 0x01 = Left, 0x02 = Right, 0x03 = Both
+    int8_t gain_db;
+    uint16_t frequency;
+    uint16_t duration_ms;
+    uint16_t lfo_freq;
+    uint8_t lfo_depth;
+};
+#pragma pack(pop)
+
 static std::vector<std::string> g_ff00Paths;
-static bool g_handlesInitialized = false;
-static bool g_lastLeftCap = false;
-static bool g_lastRightCap = false;
-static uint32_t g_lastRawButtons = 0;
+static bool g_pathsCached = false;
 
-static void EnsureValveHandles() {
-    if (g_handlesInitialized) return;
-    g_handlesInitialized = true;
-
+static void EnsureFf00Paths() {
+    if (g_pathsCached) return;
+    g_pathsCached = true;
     SDL_hid_device_info* devs = SDL_hid_enumerate(0x28DE, 0x0000);
     for (SDL_hid_device_info* cur = devs; cur != nullptr; cur = cur->next) {
-        if (cur->usage_page == 0xFF00 && cur->usage == 0x0001) {
-            if (cur->path) {
-                g_ff00Paths.emplace_back(cur->path);
-            }
-            SDL_hid_device* h = SDL_hid_open_path(cur->path);
-            if (h) {
-                SDL_hid_set_nonblocking(h, 1);
-                g_valveHandles.push_back(h);
-            }
+        if (cur->usage_page == 0xFF00 && cur->path) {
+            g_ff00Paths.emplace_back(cur->path);
         }
     }
     if (devs) SDL_hid_free_enumeration(devs);
@@ -58,11 +66,11 @@ std::vector<ValveHidInterfaceInfo> EnumerateDevices() {
     return list;
 }
 
-static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
-    EnsureValveHandles();
+static int SendValveFeatureReport(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, const uint8_t* payload) {
+    EnsureFf00Paths();
 
     unsigned char buf65[65] = { 0 };
-    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // Report ID = 1 для Steam Controller Triton / Puck (0x1304)!
+    buf65[0] = TritonProtocol::REPORT_ID_FEATURE; // 0x01 для Triton
     buf65[1] = cmd;
     buf65[2] = len;
     if (payload && len > 0) {
@@ -78,7 +86,6 @@ static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, cons
         }
         if (h != INVALID_HANDLE_VALUE) {
             if (HidD_SetFeature(h, buf65, 65)) sent++;
-            else if (HidD_SetFeature(h, buf65 + 1, 64)) sent++;
             CloseHandle(h);
         }
     }
@@ -88,81 +95,65 @@ static int SendValveCommand(SDL_Gamepad* gamepad, uint8_t cmd, uint8_t len, cons
     }
     return sent;
 }
+
 int SendCustomFeatureReport(uint8_t cmd, uint8_t len, uint8_t b0, uint8_t b1, uint8_t b2, bool) {
     uint8_t payload[3] = { b0, b1, b2 };
-    return SendValveCommand(nullptr, cmd, len, payload);
+    return SendValveFeatureReport(nullptr, cmd, len, payload);
 }
 
 int EnableFullMode(SDL_Gamepad* gamepad) {
-    g_handlesInitialized = false;
+    g_pathsCached = false;
     g_ff00Paths.clear();
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (h) SDL_hid_close(h);
-    }
-    g_valveHandles.clear();
 
-    int ok = 0;
-    ok += SendValveCommand(gamepad, 0x81, 0, nullptr);
-    ok += SendValveCommand(gamepad, 0x85, 0, nullptr);
-    const uint8_t cfg[6] = { 0x30, 0x18, 0x00, 0x07, 0x00, 0x00 };
-    ok += SendValveCommand(gamepad, 0x87, 6, cfg);
-    return ok;
+    // Отключаем аппаратную мышь на донгле Puck (0xB1) и переводим трекпады в режим без эмуляции мыши (0x87)
+    const uint8_t dongleCfg[3] = { 0x00, 0x00, 0x00 }; // DONGLE_SETTING_MOUSE_KEYBOARD_ENABLED = 0
+    SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
+
+    const uint8_t tritonCfg[9] = {
+        0x09, 0x00, 0x00, // SETTING_LIZARD_MODE = LIZARD_MODE_OFF (0)
+        0x07, 0x07, 0x00, // SETTING_LEFT_TRACKPAD_MODE = TRACKPAD_NONE (7)
+        0x08, 0x07, 0x00  // SETTING_RIGHT_TRACKPAD_MODE = TRACKPAD_NONE (7)
+    };
+    return SendValveFeatureReport(gamepad, 0x87, 9, tritonCfg);
 }
 
 void RestoreLizardMode(SDL_Gamepad* gamepad) {
-    SendValveCommand(gamepad, 0x8E, 0, nullptr);
-
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (h) SDL_hid_close(h);
-    }
-    g_valveHandles.clear();
-    g_ff00Paths.clear();
-    g_handlesInitialized = false;
+    const uint8_t dongleCfg[3] = { 0x00, 0x01, 0x00 }; // DONGLE_SETTING_MOUSE_KEYBOARD_ENABLED = 1
+    SendValveFeatureReport(gamepad, 0xB1, 3, dongleCfg);
+    SendValveFeatureReport(gamepad, 0x8E, 0, nullptr);
 }
 
+// Нативный 8-байтный тактильный импульс Triton (side: 0x01 = Left, 0x02 = Right, 0x03 = Both)
 void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t amplitude, uint16_t period, uint16_t count) {
-    uint8_t payload[7] = {
-        pad,
-        static_cast<uint8_t>(amplitude & 0xFF),
-        static_cast<uint8_t>((amplitude >> 8) & 0xFF),
-        static_cast<uint8_t>(period & 0xFF),
-        static_cast<uint8_t>((period >> 8) & 0xFF),
-        static_cast<uint8_t>(count & 0xFF),
-        static_cast<uint8_t>((count >> 8) & 0xFF)
-    };
-    SendValveCommand(gamepad, 0x8F, 7, payload);
+    if (!gamepad) return;
+    TritonHapticPulsePacket pkt{};
+    pkt.report_id    = 0x81; // ID_OUT_REPORT_HAPTIC_PULSE
+    pkt.side         = (pad == 1) ? 0x01 : ((pad == 0) ? 0x02 : 0x03);
+    pkt.on_us        = (period > 0) ? period : 800;
+    pkt.off_us       = 500;
+    pkt.repeat_count = (count > 0) ? count : 1;
+    SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
 }
 
-void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t amplitude) {
-    if (freqHz <= 0 || durationMs <= 0) return;
-    uint16_t periodUs = static_cast<uint16_t>(1000000 / freqHz);
-    uint16_t cycles   = static_cast<uint16_t>((freqHz * durationMs) / 1000);
-    TriggerHaptic(gamepad, 0, amplitude, periodUs, cycles);
-    TriggerHaptic(gamepad, 1, amplitude, periodUs, cycles);
+// Нативный 10-байтный звуковой тон Triton (ID_OUT_REPORT_HAPTIC_LFO_TONE = 0x83)
+void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs, uint16_t) {
+    if (!gamepad || freqHz <= 0 || durationMs <= 0) return;
+    TritonLfoTonePacket pkt{};
+    pkt.report_id   = 0x83; // ID_OUT_REPORT_HAPTIC_LFO_TONE
+    pkt.side        = 0x03; // Оба трекпада
+    pkt.gain_db     = 3;    // +3 дБ для чёткой слышимости
+    pkt.frequency   = static_cast<uint16_t>(freqHz);
+    pkt.duration_ms = static_cast<uint16_t>(durationMs);
+    pkt.lfo_freq    = 0;
+    pkt.lfo_depth   = 0;
+    SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
 }
 
 void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch, uint32_t* outRawButtons) {
-    EnsureValveHandles();
-
-    unsigned char buf[64] = {0};
-    for (SDL_hid_device* h : g_valveHandles) {
-        if (!h) continue;
-        int n = 0;
-        while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
-            if (n >= 6) {
-                g_lastRawButtons = static_cast<uint32_t>(buf[2]) |
-                                   (static_cast<uint32_t>(buf[3]) << 8) |
-                                   (static_cast<uint32_t>(buf[4]) << 16) |
-                                   (static_cast<uint32_t>(buf[5]) << 24);
-                g_lastRightCap = (g_lastRawButtons & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
-                g_lastLeftCap  = (g_lastRawButtons & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
-            }
-        }
-    }
-
-    outLeftTouch = g_lastLeftCap;
-    outRightTouch = g_lastRightCap;
-    if (outRawButtons) *outRawButtons = g_lastRawButtons;
+    // Больше не читаем SDL_hid_read, чтобы не воровать пакеты у драйвера SDL_hidapi_steam_triton!
+    outLeftTouch = false;
+    outRightTouch = false;
+    if (outRawButtons) *outRawButtons = 0;
 }
 
 std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
@@ -180,7 +171,7 @@ std::vector<uint8_t> ReadRawPacketSample(const std::string& path) {
 
 void PowerOffController(SDL_Gamepad* gamepad) {
     const uint8_t offPayload[4] = { 'o', 'f', 'f', '!' };
-    SendValveCommand(gamepad, 0x9F, 4, offPayload);
+    SendValveFeatureReport(gamepad, 0x9F, 4, offPayload);
 }
 
 } // namespace ValveHid
