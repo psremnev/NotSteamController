@@ -163,7 +163,8 @@ void InputProcessor::ExecuteChordAction(ChordAction action) {
 void InputProcessor::HandleSteamChords(SDL_Gamepad* gamepad, float dt) {
     (void)dt;
     bool guidePressed = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_GUIDE);
-    bool qamPressed   = SDL_GetGamepadButton(gamepad, static_cast<SDL_GamepadButton>(11));
+    SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
+    bool qamPressed = joy ? SDL_GetJoystickButton(joy, 11) : false;
 
     if (qamPressed && !prevQamBtn_) {
         ToggleMode();
