@@ -80,11 +80,11 @@ jobs:
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Inspect SDL3 Triton 0x1304 Protocol
+      - name: Inspect Triton Haptic Constants
         run: |
-          $f = "build\_deps\sdl3-src\src\joystick\hidapi\SDL_hidapi_steam_triton.c"
+          $f = "build\_deps\sdl3-src\src\joystick\hidapi\steamcontroller_constants.h"
           if (Test-Path $f) {
-            Get-Content $f | Select-Object -Skip 415 -First 280
+            Select-String -Path $f -Pattern "HAPTIC|LIZARD|FeatureReportMsg|OutputReportMsg" -Context 1,8
           }
 
       - name: Build Executable
