@@ -82,9 +82,10 @@ jobs:
 
       - name: Inspect Triton Haptic Constants
         run: |
-          $f = "build\_deps\sdl3-src\src\joystick\hidapi\steamcontroller_constants.h"
-          if (Test-Path $f) {
-            Select-String -Path $f -Pattern "HAPTIC|LIZARD|FeatureReportMsg|OutputReportMsg" -Context 1,8
+          $files = Get-ChildItem -Path "build\_deps\sdl3-src" -Recurse -Filter "*steam*constants*.h"
+          foreach ($f in $files) {
+            Write-Host "=== FOUND: $($f.FullName) ==="
+            Select-String -Path $f.FullName -Pattern "ID_OUT_REPORT_HAPTIC|LIZARD|OutputReportMsg|FeatureReportMsg" -Context 1,8
           }
 
       - name: Build Executable
