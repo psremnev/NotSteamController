@@ -511,7 +511,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             const LangStrings& tr = GetStrings(processor.config.language);
             bool needSave = false;
 
-            int totalTabs = processor.config.showDiagnosticsTab ? 7 : 6;
+            int totalTabs = processor.config.showDiagnosticsTab ? 8 : 7;
             static int currentTabIdx = 0;
             if (currentTabIdx >= totalTabs) currentTabIdx = 0;
 
