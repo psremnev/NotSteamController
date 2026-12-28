@@ -53,6 +53,10 @@ bool InputProcessor::InitViGEm() {
 void InputProcessor::EnableValveFullMode() {
     if (ValveHid::EnableFullMode(currentGamepad_) > 0) {
         valveFullModeConfirmed_ = true;
+        if (currentGamepad_) {
+            SDL_SetGamepadSensorEnabled(currentGamepad_, SDL_SENSOR_GYRO, true);
+            ValveHid::LogDebug("Gyro sensor enabled AFTER radio wake-up!");
+        }
     }
 }
 
