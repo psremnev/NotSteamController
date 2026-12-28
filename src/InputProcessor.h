@@ -64,6 +64,8 @@ private:
     bool prevChordAction_ = false;
 
     bool prevLeftTouch_ = false;
+    bool valveFullModeConfirmed_ = false;
+    float valveRetryTimer_ = 0.0f;
     float prevLeftX_ = 0.0f, prevLeftY_ = 0.0f;
     float hapticAccumLeft_ = 0.0f;
 
