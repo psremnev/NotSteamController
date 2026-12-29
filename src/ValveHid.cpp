@@ -207,17 +207,14 @@ void TriggerHaptic(SDL_Gamepad* gamepad, uint8_t pad, uint16_t periodUs, uint16_
 void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs) {
     if (!gamepad || freqHz <= 0 || durationMs <= 0) return;
 
-    static bool toggleSide = false;
-    toggleSide = !toggleSide;
-
     TritonLfoTonePacket pkt{};
     pkt.report_id   = 0x83;
-    pkt.side        = toggleSide ? 0x01 : 0x02; // Стерео-чередование левого и правого привода убирает резонанс корпуса
-    pkt.gain_db     = -8;                      // Комфортная мягкая громкость
+    pkt.side        = 0x03; // Оба привода одновременно (левый + правый)
+    pkt.gain_db     = -8;   // Золотая середина: громче -12, но мягче и тише исходных -4
     pkt.frequency   = static_cast<uint16_t>(freqHz);
     pkt.duration_ms = static_cast<uint16_t>(durationMs);
-    pkt.lfo_freq    = 5;                        // Лёгкое вибрато 5 Гц для бархатистого тембра
-    pkt.lfo_depth   = 3;                        // Минимальная глубина модуляции без искажения ноты
+    pkt.lfo_freq    = 5;    // Лёгкое вибрато для мягкого тембра
+    pkt.lfo_depth   = 3;
     SDL_SendGamepadEffect(gamepad, &pkt, sizeof(pkt));
 }
 
