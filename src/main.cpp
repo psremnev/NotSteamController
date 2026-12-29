@@ -504,7 +504,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
             ImGui_ImplDX11_NewFrame();
             ImGui_ImplWin32_NewFrame();
             ImGui::NewFrame();
-            SetCursor(LoadCursorW(nullptr, ImGui::IsAnyItemHovered() ? MAKEINTRESOURCEW(32649) : MAKEINTRESOURCEW(32512)));
+            
+            POINT pt;
+            GetCursorPos(&pt);
+            LRESULT hit = DefWindowProcW(hwnd, WM_NCHITTEST, 0, MAKELPARAM(pt.x, pt.y));
+            if (hit == HTCLIENT) {
+                SetCursor(LoadCursorW(nullptr, ImGui::IsAnyItemHovered() ? MAKEINTRESOURCEW(32649) : MAKEINTRESOURCEW(32512)));
+            }
 
             const LangStrings& tr = GetStrings(processor.config.language);
             bool needSave = false;
