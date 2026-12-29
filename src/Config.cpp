@@ -2,20 +2,16 @@
 #include <Windows.h>
 
 void AppConfig::ApplyWindowsStartup(bool enable) {
-    HKEY hKey = nullptr;
-    const wchar_t* subKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, subKey, 0, KEY_SET_VALUE, &hKey) == ERROR_SUCCESS) {
-        if (enable) {
-            wchar_t exePath[MAX_PATH] = {0};
-            GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-            std::wstring quoted = L"\"" + std::wstring(exePath) + L"\" --minimized";
-            RegSetValueExW(hKey, L"NotSteamController", 0, REG_SZ,
-                reinterpret_cast<const BYTE*>(quoted.c_str()),
-                static_cast<DWORD>((quoted.size() + 1) * sizeof(wchar_t)));
-        } else {
-            RegDeleteValueW(hKey, L"NotSteamController");
-        }
-        RegCloseKey(hKey);
+    wchar_t exePath[MAX_PATH] = {0};
+    GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+
+    if (enable) {
+        std::wstring args = L"/Create /TN \"NotSteamController_AutoStart\" /TR \"\\\"" +
+            std::wstring(exePath) + L"\\\" --minimized\" /SC ONLOGON /RL HIGHEST /F";
+        ShellExecuteW(nullptr, L"open", L"schtasks.exe", args.c_str(), nullptr, SW_HIDE);
+    } else {
+        ShellExecuteW(nullptr, L"open", L"schtasks.exe",
+            L"/Delete /TN \"NotSteamController_AutoStart\" /F", nullptr, SW_HIDE);
     }
 }
 
