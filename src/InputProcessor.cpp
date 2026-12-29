@@ -721,29 +721,24 @@ void InputProcessor::UpdateBackPaddles(SDL_Gamepad* gamepad, const ProfileSettin
     SDL_Joystick* joy = SDL_GetGamepadJoystick(gamepad);
     if (!joy) return;
 
-    // В SDL3 HIDAPI для Steam Controller / Triton задние лепестки приходят на сырые кнопки джойстика:
-    // L4 (верх лев) = 16 или 13, R4 (верх прав) = 15 или 12, L5 (низ лев) = 18 или 15, R5 (низ прав) = 17 или 14
-    // Проверяем через SDL_GetGamepadButton (MISC2..5) И сырые кнопки джойстика 15..18
     int numButtons = SDL_GetNumJoystickButtons(joy);
 
-    bool rawL4 = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC2) || (numButtons > 16 && SDL_GetJoystickButton(joy, 16));
-    bool rawR4 = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC3) || (numButtons > 15 && SDL_GetJoystickButton(joy, 15));
-    bool rawL5 = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC4) || (numButtons > 18 && SDL_GetJoystickButton(joy, 18));
-    bool rawR5 = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_MISC5) || (numButtons > 17 && SDL_GetJoystickButton(joy, 17));
-
-    const bool pressedNow[4] = { rawL4, rawR4, rawL5, rawR5 };
+    // Точные индексы кнопок джойстика для вашей ревизии контроллера:
+    // L4 (верх лев) = 13, R4 (верх прав) = 12, L5 (низ лев) = 15, R5 (низ прав) = 14
+    const int joyBtns[4] = { 13, 12, 15, 14 };
     const PaddleKeyAction actions[4] = { prof.paddleL4, prof.paddleR4, prof.paddleL5, prof.paddleR5 };
 
     for (int i = 0; i < 4; ++i) {
+        bool pressed = (numButtons > joyBtns[i]) && SDL_GetJoystickButton(joy, joyBtns[i]);
         WORD vk = MapPaddleKeyToVk(actions[i]);
         if (vk != 0) {
-            if (pressedNow[i] && !prevPaddleState_[i]) {
+            if (pressed && !prevPaddleState_[i]) {
                 INPUT in{};
                 in.type = INPUT_KEYBOARD;
                 in.ki.wVk = vk;
                 in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
                 SendInput(1, &in, sizeof(INPUT));
-            } else if (!pressedNow[i] && prevPaddleState_[i]) {
+            } else if (!pressed && prevPaddleState_[i]) {
                 INPUT in{};
                 in.type = INPUT_KEYBOARD;
                 in.ki.wVk = vk;
@@ -752,6 +747,7 @@ void InputProcessor::UpdateBackPaddles(SDL_Gamepad* gamepad, const ProfileSettin
                 SendInput(1, &in, sizeof(INPUT));
             }
         }
-        prevPaddleState_[i] = pressedNow[i];
+        prevPaddleState_[i] = pressed;
     }
 }
+
