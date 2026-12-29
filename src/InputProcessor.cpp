@@ -638,12 +638,14 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         }
     }
 
-    if (!valveFullModeConfirmed_) {
-        valveRetryTimer_ += dt;
-        if (valveRetryTimer_ >= 0.4f) {
-            valveRetryTimer_ = 0.0f;
-            EnableValveFullMode(false);
-        }
+    alveRetryTimer_ += dt;
+    if (!valveFullModeConfirmed_ && valveRetryTimer_ >= 0.4f) {
+        valveRetryTimer_ = 0.0f;
+        EnableValveFullMode(false);
+    } else if (valveFullModeConfirmed_ && valveRetryTimer_ >= 2.5f) {
+        // Раз в 2.5 секунды тихо обновляем настройки трекпадов без звука, чтобы прошивка не возвращала Lizard Mode
+        valveRetryTimer_ = 0.0f;
+        ValveHid::EnableFullMode(gamepad);
     }
 
     telemetry.leftStickX   = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f;
