@@ -16,16 +16,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Cache Dependencies & Build Directory
+      - name: Cache Dependencies
         id: cache-build
         uses: actions/cache@v4
         with:
-          path: |
-            deps
-            build
-          key: win-x64-deps-${{ hashFiles('CMakeLists.txt') }}
+          path: deps
+          key: win-x64-deps-v2-${{ hashFiles('CMakeLists.txt') }}
           restore-keys: |
-            win-x64-deps-
+            win-x64-deps-v2-
 
       - name: Generate App Icon
         shell: pwsh
@@ -110,11 +108,7 @@ jobs:
           "@ | Set-Content -Path "installer\app_info.iss" -Encoding UTF8
 
       - name: Configure CMake
-        shell: pwsh
-        run: |
-          if (-not (Test-Path "build\CMakeCache.txt")) {
-            cmake -B build -DCMAKE_BUILD_TYPE=Release
-          }
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build Executable
         run: cmake --build build --config Release --parallel
