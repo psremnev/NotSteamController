@@ -723,29 +723,36 @@ void InputProcessor::UpdateBackPaddles(SDL_Gamepad* gamepad, const ProfileSettin
     if (!joy) return;
 
     int numButtons = SDL_GetNumJoystickButtons(joy);
-
-    // Точные индексы кнопок джойстика для вашей ревизии контроллера:
-    // L4 (верх лев) = 13, R4 (верх прав) = 12, L5 (низ лев) = 15, R5 (низ прав) = 14
-    const int joyBtns[4] = { 13, 12, 15, 14 };
+    const int joyBtns[4] = { 13, 12, 15, 14 }; // L4, R4, L5, R5
     const PaddleKeyAction actions[4] = { prof.paddleL4, prof.paddleR4, prof.paddleL5, prof.paddleR5 };
 
     for (int i = 0; i < 4; ++i) {
         bool pressed = (numButtons > joyBtns[i]) && SDL_GetJoystickButton(joy, joyBtns[i]);
-        WORD vk = MapPaddleKeyToVk(actions[i]);
-        if (vk != 0) {
+        PaddleKeyAction act = actions[i];
+
+        if (act == PaddleKeyAction::MouseLeft || act == PaddleKeyAction::MouseRight) {
             if (pressed && !prevPaddleState_[i]) {
-                INPUT in{};
-                in.type = INPUT_KEYBOARD;
-                in.ki.wVk = vk;
-                in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
-                SendInput(1, &in, sizeof(INPUT));
+                SendMouseClick(act == PaddleKeyAction::MouseLeft ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_RIGHTDOWN, 0);
             } else if (!pressed && prevPaddleState_[i]) {
-                INPUT in{};
-                in.type = INPUT_KEYBOARD;
-                in.ki.wVk = vk;
-                in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
-                in.ki.dwFlags = KEYEVENTF_KEYUP;
-                SendInput(1, &in, sizeof(INPUT));
+                SendMouseClick(0, act == PaddleKeyAction::MouseLeft ? MOUSEEVENTF_LEFTUP : MOUSEEVENTF_RIGHTUP);
+            }
+        } else {
+            WORD vk = MapPaddleKeyToVk(act);
+            if (vk != 0) {
+                if (pressed && !prevPaddleState_[i]) {
+                    INPUT in{};
+                    in.type = INPUT_KEYBOARD;
+                    in.ki.wVk = vk;
+                    in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+                    SendInput(1, &in, sizeof(INPUT));
+                } else if (!pressed && prevPaddleState_[i]) {
+                    INPUT in{};
+                    in.type = INPUT_KEYBOARD;
+                    in.ki.wVk = vk;
+                    in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+                    in.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &in, sizeof(INPUT));
+                }
             }
         }
         prevPaddleState_[i] = pressed;
