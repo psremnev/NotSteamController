@@ -53,7 +53,9 @@ enum class PaddleKeyAction : int {
     Key1 = 14,
     Key2 = 15,
     Key3 = 16,
-    Key4 = 17
+    Key4 = 17,
+    MouseLeft = 18,
+    MouseRight = 19
 };
 
 struct ProfileSettings {
