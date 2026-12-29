@@ -1,13 +1,16 @@
 name: Build Windows App & Installer
 
 on:
- # push:
- #   branches: [ main, master ]
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -142,3 +145,13 @@ jobs:
         with:
           name: NotSteamController-Portable
           path: build/Release/NotSteamController.exe
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: NotSteamController ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/NotSteamController_Setup.exe
+            build/Release/NotSteamController.exe
