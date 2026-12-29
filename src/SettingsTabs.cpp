@@ -46,7 +46,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (ImGui::IsItemClicked()) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
-        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -74.0f), ImGuiChildFlags_None);
+        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -74.0f), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         {
             // ВЕРХНИЙ БЛОК НА ВСЮ ШИРИНУ: Совместимость со старыми играми
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
