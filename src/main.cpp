@@ -283,6 +283,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     ApplySteamInputTheme();
+    io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
 
     io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", 27.0f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
 
@@ -499,6 +500,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
             ImGui_ImplDX11_NewFrame();
             ImGui_ImplWin32_NewFrame();
             ImGui::NewFrame();
+            SetCursor(LoadCursorW(nullptr, ImGui::IsAnyItemHovered() ? MAKEINTRESOURCEW(32649) : MAKEINTRESOURCEW(32512)));
 
             const LangStrings& tr = GetStrings(processor.config.language);
             bool needSave = false;
@@ -547,14 +549,34 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
                     if (batPct < 0) batPct = ValveHid::GetBatteryPercent();
 
                     if (batPct >= 0) {
-                        ImGui::SameLine(0.0f, 8.0f);
+                        ImGui::SameLine(0.0f, 10.0f);
+                        ImDrawList* dl = ImGui::GetWindowDrawList();
+                        ImVec2 p = ImGui::GetCursorScreenPos();
+                        float frameH = ImGui::GetFrameHeight();
+                        float batW = 36.0f, batH = 18.0f;
+                        float by = p.y + (frameH - batH) * 0.5f;
+
+                        ImU32 fillCol = (batPct > 50) ? IM_COL32(55, 210, 110, 255)
+                                      : (batPct > 20) ? IM_COL32(245, 185, 45, 255)
+                                                      : IM_COL32(235, 65, 60, 255);
+
+                        // Корпус батареи + плюсовой контакт
+                        dl->AddRect(ImVec2(p.x, by), ImVec2(p.x + batW, by + batH), IM_COL32(160, 180, 205, 220), 3.0f, 0, 1.5f);
+                        dl->AddRectFilled(ImVec2(p.x + batW + 1.0f, by + 5.0f), ImVec2(p.x + batW + 4.0f, by + batH - 5.0f), IM_COL32(160, 180, 205, 220), 1.0f);
+
+                        // Внутренняя заливка пропорционально заряду
+                        float innerW = (batW - 6.0f) * (std::clamp(batPct, 0, 100) / 100.0f);
+                        if (innerW > 1.0f) {
+                            dl->AddRectFilled(ImVec2(p.x + 3.0f, by + 3.0f), ImVec2(p.x + 3.0f + innerW, by + batH - 3.0f), fillCol, 1.5f);
+                        }
+
+                        ImGui::Dummy(ImVec2(batW + 6.0f, frameH));
+                        ImGui::SameLine(0.0f, 4.0f);
                         ImGui::AlignTextToFramePadding();
-                        ImVec4 batCol = (batPct > 25)
-                            ? ImVec4(0.35f, 0.88f, 0.50f, 1.0f)
-                            : ImVec4(0.95f, 0.35f, 0.30f, 1.0f);
-                        ImGui::TextColored(batCol, "[%d%%]", batPct);
+                        ImGui::TextColored(ImVec4(0.85f, 0.90f, 0.96f, 1.0f), "%d%%", batPct);
                     }
                 }
+
                 
                 ImGui::PopStyleColor(3);
 
