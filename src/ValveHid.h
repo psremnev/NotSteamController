@@ -31,6 +31,7 @@ struct ValveHidInterfaceInfo {
 };
 
 namespace ValveHid {
+    int GetBatteryPercent(); // Возвращает 0..100 или -1, если данные недоступны
     std::vector<ValveHidInterfaceInfo> EnumerateDevices();
     bool EnableFullMode(SDL_Gamepad* gamepad = nullptr);
     bool RestartValveUsbTree();
