@@ -378,7 +378,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::Text("%s", label);
             ImGui::SetNextItemWidth(colW - 10.0f);
             int idx = static_cast<int>(actRef);
-            if (ImGui::Combo(id, &idx, tr.paddleKeyNames, 18)) {
+            if (ImGui::Combo(id, &idx, tr.paddleKeyNames, 20)) {
                 actRef = static_cast<PaddleKeyAction>(idx);
                 needSave = true;
             }
