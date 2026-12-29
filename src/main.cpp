@@ -226,7 +226,7 @@ void RemoveTrayIcon() {
     Shell_NotifyIconW(NIM_DELETE, &g_nid);
 }
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
     HANDLE hMutex = CreateMutexW(nullptr, TRUE, L"Local\\NotSteamController_SingleInstance_Mutex");
     if (hMutex && GetLastError() == ERROR_ALREADY_EXISTS) {
         HWND existingHwnd = FindWindowW(L"NotSteamControllerClass", nullptr);
@@ -384,8 +384,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         DestroyWindow(splash);
     }
 
-    ShowWindow(hwnd, SW_SHOWDEFAULT);
-    UpdateWindow(hwnd);
+    bool startMinimized = (lpCmdLine && strstr(lpCmdLine, "--minimized") != nullptr);
+    if (!startMinimized) {
+        ShowWindow(hwnd, SW_SHOWDEFAULT);
+        UpdateWindow(hwnd);
+    }
 
     LARGE_INTEGER freq, lastTime;
     QueryPerformanceFrequency(&freq);
