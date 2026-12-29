@@ -106,7 +106,7 @@ struct LangStrings {
     // Лепестки
     const char* paddlesHeader;
     const char* paddleLabels[4];
-    const char* paddleKeyNames[17];
+    const char* paddleKeyNames[18];
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
@@ -179,7 +179,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Не назначено (Откл.)", "Space (Пробел)", "Left Shift", "Left Ctrl", "Left Alt",
             "Клавиша E", "Клавиша F", "Клавиша R", "Клавиша Q", "Клавиша C",
-            "Клавиша V", "Клавиша G", "Tab", "Esc", "Цифра 1", "Цифра 2", "Цифра 3"
+            "Клавиша V", "Клавиша G", "Tab", "Esc", "Цифра 1", "Цифра 2", "Цифра 3", "Цифра 4"
         }
     };
         static const LangStrings en = {
@@ -251,7 +251,7 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Unassigned (Off)", "Space", "Left Shift", "Left Ctrl", "Left Alt",
             "Key E", "Key F", "Key R", "Key Q", "Key C",
-            "Key V", "Key G", "Tab", "Esc", "Key 1", "Key 2", "Key 3"
+            "Key V", "Key G", "Tab", "Esc", "Key 1", "Key 2", "Key 3", "Key 4"
         }
     };
 
