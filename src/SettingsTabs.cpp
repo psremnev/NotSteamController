@@ -41,17 +41,41 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         return (requestedTabIdx == idx) ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
     };
 
-    // 1. ОБЩИЕ (две колонки без лишнего вертикального скролла)
+    // 1. ОБЩИЕ (сверху на всю ширину: Совместимость, ниже 2 колонки: Отклик и Система)
     if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
         ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -74.0f), ImGuiChildFlags_None);
         {
+            // ВЕРХНИЙ БЛОК НА ВСЮ ШИРИНУ: Совместимость со старыми играми
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+            ImGui::BeginChild("GenZoneCompat", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+            ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
+            ImGui::Spacing();
+
+            if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
+
+            float usbBtnW = ImGui::CalcTextSize(tr.restartUsbNowBtn).x + 44.0f;
+            float usbBtnH = ImGui::GetFrameHeight() + 4.0f;
+            float rightBtnX = ImGui::GetWindowContentRegionMax().x - usbBtnW;
+            if (rightBtnX > ImGui::GetCursorPosX() + 16.0f) {
+                ImGui::SameLine(rightBtnX);
+            } else {
+                ImGui::Spacing();
+            }
+            if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(usbBtnW, usbBtnH))) {
+                ValveHid::RestartValveUsbTree();
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+
+            ImGui::Spacing();
+
             float colSpacing = ImGui::GetStyle().ItemSpacing.x;
             float colW = (ImGui::GetContentRegionAvail().x - colSpacing) * 0.5f;
 
-            // ЛЕВАЯ КОЛОНКА: Виброотдача и мелодия включения
+            // НИЖНЯЯ ЛЕВАЯ КОЛОНКА: Отклик и звук контроллера
             ImGui::BeginGroup();
             {
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
@@ -88,7 +112,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
             ImGui::SameLine();
 
-            // ПРАВАЯ КОЛОНКА: Система, питание и совместимость со старыми играми
+            // НИЖНЯЯ ПРАВАЯ КОЛОНКА: Система и питание
             ImGui::BeginGroup();
             {
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
@@ -106,23 +130,6 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
                 ImGui::Text("%s", tr.autoSleepLabel);
                 ImGui::SetNextItemWidth(-1);
                 if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
-                ImGui::EndChild();
-                ImGui::PopStyleVar();
-
-                ImGui::Spacing();
-
-                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-                ImGui::BeginChild("GenZoneCompat", ImVec2(colW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-                ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
-                ImGui::Spacing();
-
-                if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
-                ImGui::Spacing();
-                float usbBtnW = ImGui::CalcTextSize(tr.restartUsbNowBtn).x + 44.0f;
-                float usbBtnH = ImGui::GetFrameHeight() + 4.0f;
-                if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(usbBtnW, usbBtnH))) {
-                    ValveHid::RestartValveUsbTree();
-                }
                 ImGui::EndChild();
                 ImGui::PopStyleVar();
             }
