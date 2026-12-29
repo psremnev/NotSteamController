@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        
+
       - name: Cache Dependencies & Build Directory
         id: cache-build
         uses: actions/cache@v4
@@ -107,17 +107,25 @@ jobs:
           "@ | Set-Content -Path "installer\app_info.iss" -Encoding UTF8
 
       - name: Configure CMake
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "build\CMakeCache.txt")) {
+            cmake -B build -DCMAKE_BUILD_TYPE=Release
+          }
 
       - name: Build Executable
         run: cmake --build build --config Release --parallel
 
       - name: Download ViGEmBus Driver Installer
+        shell: pwsh
         run: |
-          mkdir deps
-          $hostUrl = "https://github.com"
-          $driverPath = "/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe"
-          Invoke-WebRequest -Uri ($hostUrl + $driverPath) -OutFile "deps\ViGEmBus_1.22.0_x64_x86_arm64.exe"
+          New-Item -ItemType Directory -Force -Path "deps" | Out-Null
+          $driverFile = "deps\ViGEmBus_1.22.0_x64_x86_arm64.exe"
+          if (-not (Test-Path $driverFile)) {
+            $hostUrl = "https://github.com"
+            $driverPath = "/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe"
+            Invoke-WebRequest -Uri ($hostUrl + $driverPath) -OutFile $driverFile
+          }
 
       - name: Build Setup Installer with Inno Setup
         run: |
