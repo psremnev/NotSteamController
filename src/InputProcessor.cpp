@@ -85,63 +85,307 @@ void InputProcessor::PlayStartupChime() {
         case StartupChimeType::None:
             break;
         case StartupChimeType::SteamClassic:
-            chimeQueue_ = {
-                { 523, 110, 0.14f }, // C5
-                { 784, 110, 0.14f }, // G5
-                { 1046, 200, 0.22f } // C6
-            };
+            chimeQueue_ = { { 523, 110, 0.14f }, { 784, 110, 0.14f }, { 1046, 200, 0.22f } };
             break;
         case StartupChimeType::ValveSoft:
-            chimeQueue_ = {
-                { 147, 260, 0.30f }, // D3
-                { 110, 420, 0.45f }  // A2
-            };
+            chimeQueue_ = { { 147, 260, 0.30f }, { 110, 420, 0.45f } };
             break;
         case StartupChimeType::MarioCoin:
             chimeQueue_ = {
-                { 659, 95, 0.13f },  // E5
-                { 659, 95, 0.21f },  // E5
-                { 659, 95, 0.21f },  // E5
-                { 523, 95, 0.13f },  // C5
-                { 659, 110, 0.22f }, // E5
-                { 784, 180, 0.20f }  // G5
+                { 659, 95, 0.13f }, { 659, 95, 0.21f }, { 659, 95, 0.21f },
+                { 523, 95, 0.13f }, { 659, 110, 0.22f }, { 784, 180, 0.20f }
             };
             break;
         case StartupChimeType::SilentHill1Radio:
             chimeQueue_ = {
-                { 110, 90,  0.11f },
-                { 104, 110, 0.14f },
-                { 116, 80,  0.10f },
-                { 98,  140, 0.18f },
-                { 110, 90,  0.11f },
-                { 92,  180, 0.20f }
+                { 110, 90, 0.11f }, { 104, 110, 0.14f }, { 116, 80, 0.10f },
+                { 98, 140, 0.18f }, { 110, 90, 0.11f }, { 92, 180, 0.20f }
             };
             break;
         case StartupChimeType::HalfLifeHEV:
-            chimeQueue_ = {
-                { 349, 100, 0.13f }, // F4
-                { 440, 100, 0.13f }, // A4
-                { 523, 100, 0.13f }, // C5
-                { 698, 210, 0.23f }  // F5
-            };
+            chimeQueue_ = { { 349, 100, 0.13f }, { 440, 100, 0.13f }, { 523, 100, 0.13f }, { 698, 210, 0.23f } };
             break;
         case StartupChimeType::ZeldaSecret:
             chimeQueue_ = {
-                { 784, 90, 0.11f },  // G5
-                { 740, 90, 0.11f },  // F#5
-                { 622, 90, 0.11f },  // D#5
-                { 440, 90, 0.11f },  // A4
-                { 415, 90, 0.11f },  // G#4
-                { 659, 90, 0.11f },  // E5
-                { 831, 90, 0.11f },  // G#5
-                { 1046, 220, 0.24f } // C6
+                { 784, 90, 0.11f }, { 740, 90, 0.11f }, { 622, 90, 0.11f }, { 440, 90, 0.11f },
+                { 415, 90, 0.11f }, { 659, 90, 0.11f }, { 831, 90, 0.11f }, { 1046, 220, 0.24f }
             };
             break;
         case StartupChimeType::PortalChime:
+            chimeQueue_ = { { 587, 130, 0.16f }, { 659, 130, 0.16f }, { 440, 240, 0.26f } };
+            break;
+        case StartupChimeType::DoomE1M1:
             chimeQueue_ = {
-                { 587, 130, 0.16f }, // D5
-                { 659, 130, 0.16f }, // E5
-                { 440, 240, 0.26f }  // A4
+                { 165, 85, 0.10f }, { 165, 85, 0.10f }, { 330, 95, 0.12f },
+                { 165, 85, 0.10f }, { 165, 85, 0.10f }, { 294, 95, 0.12f },
+                { 165, 85, 0.10f }, { 165, 85, 0.10f }, { 262, 180, 0.20f }
+            };
+            break;
+        case StartupChimeType::SonicRing:
+            chimeQueue_ = { { 988, 85, 0.10f }, { 1319, 240, 0.26f } };
+            break;
+        case StartupChimeType::TetrisTheme:
+            chimeQueue_ = {
+                { 659, 150, 0.17f }, { 494, 90, 0.11f }, { 523, 90, 0.11f },
+                { 587, 150, 0.17f }, { 523, 90, 0.11f }, { 494, 90, 0.11f }, { 440, 180, 0.20f }
+            };
+            break;
+        case StartupChimeType::StarWarsMarch:
+            chimeQueue_ = {
+                { 440, 185, 0.21f }, { 440, 185, 0.21f }, { 440, 185, 0.21f },
+                { 349, 135, 0.15f }, { 523, 75, 0.09f }, { 440, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::MetalGearAlert:
+            chimeQueue_ = { { 880, 75, 0.09f }, { 1175, 75, 0.09f }, { 1568, 220, 0.24f } };
+            break;
+        case StartupChimeType::GearsOfWar:
+            chimeQueue_ = {
+                { 349, 180, 0.21f }, { 440, 180, 0.21f }, { 392, 180, 0.21f },
+                { 330, 210, 0.24f }, { 294, 180, 0.21f }, { 262, 260, 0.28f }
+            };
+            break;
+        case StartupChimeType::SkyrimDovahkiin:
+            chimeQueue_ = {
+                { 294, 110, 0.13f }, { 330, 110, 0.13f }, { 349, 210, 0.23f },
+                { 349, 110, 0.13f }, { 392, 110, 0.13f }, { 440, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::Witcher3Lelele:
+            chimeQueue_ = {
+                { 440, 95, 0.11f }, { 523, 95, 0.11f }, { 494, 95, 0.11f }, { 440, 95, 0.11f },
+                { 392, 95, 0.11f }, { 440, 95, 0.11f }, { 523, 95, 0.11f }, { 659, 190, 0.21f }
+            };
+            break;
+        case StartupChimeType::UndertaleMegalovania:
+            chimeQueue_ = {
+                { 294, 80, 0.10f }, { 294, 80, 0.10f }, { 587, 130, 0.15f },
+                { 440, 160, 0.18f }, { 415, 130, 0.15f }, { 392, 130, 0.15f },
+                { 349, 130, 0.15f }, { 294, 90, 0.11f }, { 349, 90, 0.11f }, { 392, 140, 0.16f }
+            };
+            break;
+        case StartupChimeType::HaloTheme:
+            chimeQueue_ = {
+                { 330, 220, 0.25f }, { 370, 150, 0.17f }, { 392, 220, 0.25f },
+                { 370, 150, 0.17f }, { 440, 220, 0.25f }, { 392, 150, 0.17f }, { 330, 280, 0.30f }
+            };
+            break;
+        case StartupChimeType::Cyberpunk2077:
+            chimeQueue_ = {
+                { 165, 110, 0.13f }, { 165, 110, 0.13f }, { 196, 110, 0.13f },
+                { 165, 110, 0.13f }, { 247, 140, 0.16f }, { 220, 140, 0.16f }, { 165, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::PacManStart:
+            chimeQueue_ = {
+                { 494, 85, 0.10f }, { 988, 85, 0.10f }, { 740, 85, 0.10f }, { 622, 85, 0.10f },
+                { 988, 65, 0.08f }, { 740, 110, 0.13f }, { 622, 180, 0.20f }
+            };
+            break;
+        case StartupChimeType::GtaSanAndreas:
+            chimeQueue_ = {
+                { 392, 120, 0.14f }, { 494, 120, 0.14f }, { 587, 180, 0.20f },
+                { 523, 120, 0.14f }, { 494, 120, 0.14f }, { 440, 120, 0.14f }, { 392, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::MortalKombat:
+            chimeQueue_ = {
+                { 440, 90, 0.11f }, { 440, 90, 0.11f }, { 523, 90, 0.11f }, { 440, 90, 0.11f },
+                { 587, 90, 0.11f }, { 440, 90, 0.11f }, { 659, 90, 0.11f }, { 587, 160, 0.18f }
+            };
+            break;
+        case StartupChimeType::MorrowindTheme:
+            chimeQueue_ = {
+                { 262, 180, 0.21f }, { 294, 180, 0.21f }, { 311, 240, 0.27f },
+                { 311, 180, 0.21f }, { 349, 180, 0.21f }, { 392, 260, 0.28f }
+            };
+            break;
+        case StartupChimeType::GodOfWar:
+            chimeQueue_ = {
+                { 196, 220, 0.25f }, { 233, 140, 0.16f }, { 262, 220, 0.25f },
+                { 196, 220, 0.25f }, { 175, 140, 0.16f }, { 147, 280, 0.30f }
+            };
+            break;
+        case StartupChimeType::LastOfUs:
+            chimeQueue_ = {
+                { 330, 150, 0.17f }, { 494, 150, 0.17f }, { 523, 150, 0.17f },
+                { 494, 150, 0.17f }, { 392, 150, 0.17f }, { 330, 260, 0.28f }
+            };
+            break;
+        case StartupChimeType::MinecraftSweden:
+            chimeQueue_ = {
+                { 392, 210, 0.24f }, { 330, 210, 0.24f }, { 294, 210, 0.24f },
+                { 262, 240, 0.27f }, { 330, 280, 0.30f }
+            };
+            break;
+        case StartupChimeType::CounterStrikeBomb:
+            chimeQueue_ = {
+                { 740, 75, 0.09f }, { 831, 75, 0.09f }, { 740, 75, 0.09f },
+                { 880, 75, 0.09f }, { 740, 75, 0.09f }, { 988, 160, 0.18f }
+            };
+            break;
+        case StartupChimeType::StreetFighterGuile:
+            chimeQueue_ = {
+                { 622, 130, 0.15f }, { 622, 90, 0.11f }, { 587, 130, 0.15f },
+                { 587, 90, 0.11f }, { 622, 200, 0.22f }, { 587, 180, 0.20f }
+            };
+            break;
+        case StartupChimeType::CastlevaniaTheme:
+            chimeQueue_ = {
+                { 440, 110, 0.13f }, { 523, 110, 0.13f }, { 494, 110, 0.13f },
+                { 440, 110, 0.13f }, { 659, 160, 0.18f }, { 587, 180, 0.20f }
+            };
+            break;
+        case StartupChimeType::HarryPotter:
+            chimeQueue_ = {
+                { 494, 120, 0.14f }, { 659, 180, 0.20f }, { 784, 90, 0.11f },
+                { 740, 120, 0.14f }, { 659, 210, 0.23f }, { 988, 130, 0.15f }, { 880, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::GameOfThrones:
+            chimeQueue_ = {
+                { 392, 180, 0.20f }, { 262, 180, 0.20f }, { 311, 95, 0.11f },
+                { 349, 95, 0.11f }, { 392, 180, 0.20f }, { 262, 180, 0.20f }, { 294, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::XFilesTheme:
+            chimeQueue_ = {
+                { 440, 140, 0.16f }, { 659, 140, 0.16f }, { 587, 140, 0.16f },
+                { 659, 140, 0.16f }, { 784, 140, 0.16f }, { 659, 280, 0.30f }
+            };
+            break;
+        case StartupChimeType::PiratesCaribbean:
+            chimeQueue_ = {
+                { 294, 95, 0.11f }, { 349, 95, 0.11f }, { 440, 140, 0.16f }, { 440, 140, 0.16f },
+                { 440, 95, 0.11f }, { 494, 95, 0.11f }, { 523, 140, 0.16f }, { 523, 180, 0.20f }
+            };
+            break;
+        case StartupChimeType::Terminator2:
+            chimeQueue_ = {
+                { 294, 110, 0.13f }, { 330, 110, 0.13f }, { 349, 180, 0.20f },
+                { 330, 140, 0.16f }, { 262, 180, 0.20f }, { 196, 260, 0.28f }
+            };
+            break;
+        case StartupChimeType::StrangerThings:
+            chimeQueue_ = {
+                { 262, 95, 0.11f }, { 330, 95, 0.11f }, { 392, 95, 0.11f }, { 494, 95, 0.11f },
+                { 523, 95, 0.11f }, { 494, 95, 0.11f }, { 392, 95, 0.11f }, { 330, 140, 0.16f }
+            };
+            break;
+        case StartupChimeType::MissionImpossible:
+            chimeQueue_ = {
+                { 392, 140, 0.16f }, { 392, 140, 0.16f }, { 466, 110, 0.13f },
+                { 523, 110, 0.13f }, { 392, 140, 0.16f }, { 392, 140, 0.16f },
+                { 349, 110, 0.13f }, { 370, 160, 0.18f }
+            };
+            break;
+        case StartupChimeType::Mandalorian:
+            chimeQueue_ = {
+                { 294, 150, 0.17f }, { 440, 150, 0.17f }, { 523, 150, 0.17f },
+                { 494, 150, 0.17f }, { 440, 150, 0.17f }, { 392, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::Interstellar:
+            chimeQueue_ = {
+                { 440, 180, 0.21f }, { 659, 220, 0.25f }, { 440, 180, 0.21f },
+                { 659, 220, 0.25f }, { 494, 180, 0.21f }, { 659, 260, 0.28f }
+            };
+            break;
+                case StartupChimeType::BackToTheFuture:
+            chimeQueue_ = {
+                { 392, 180, 0.21f }, { 262, 180, 0.21f }, { 392, 220, 0.25f },
+                { 494, 95, 0.11f }, { 523, 95, 0.11f }, { 494, 95, 0.11f }, { 440, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::PinkPanther:
+            chimeQueue_ = {
+                { 311, 95, 0.11f }, { 330, 180, 0.20f }, { 370, 95, 0.11f },
+                { 392, 180, 0.20f }, { 523, 110, 0.13f }, { 494, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::NokiaRingtone:
+            chimeQueue_ = {
+                { 659, 95, 0.11f }, { 587, 95, 0.11f }, { 370, 160, 0.18f }, { 415, 160, 0.18f },
+                { 554, 95, 0.11f }, { 494, 95, 0.11f }, { 294, 160, 0.18f }, { 330, 160, 0.18f },
+                { 494, 95, 0.11f }, { 440, 95, 0.11f }, { 277, 160, 0.18f }, { 330, 160, 0.18f },
+                { 440, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::EvangelionOp:
+            chimeQueue_ = {
+                { 523, 150, 0.17f }, { 622, 150, 0.17f }, { 698, 110, 0.13f },
+                { 622, 110, 0.13f }, { 698, 110, 0.13f }, { 698, 110, 0.13f },
+                { 932, 110, 0.13f }, { 831, 110, 0.13f }, { 784, 90, 0.11f },
+                { 698, 90, 0.11f }, { 784, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::NarutoTheme:
+            chimeQueue_ = {
+                { 587, 160, 0.18f }, { 659, 110, 0.13f }, { 698, 110, 0.13f },
+                { 880, 180, 0.20f }, { 784, 140, 0.16f }, { 659, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::AttackOnTitan:
+            chimeQueue_ = {
+                { 523, 95, 0.11f }, { 587, 95, 0.11f }, { 622, 140, 0.16f },
+                { 587, 95, 0.11f }, { 523, 95, 0.11f }, { 466, 140, 0.16f },
+                { 523, 110, 0.13f }, { 784, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::JoJoGiorno:
+            chimeQueue_ = {
+                { 740, 150, 0.17f }, { 587, 150, 0.17f }, { 587, 90, 0.11f },
+                { 659, 90, 0.11f }, { 698, 130, 0.15f }, { 659, 130, 0.15f },
+                { 587, 130, 0.15f }, { 554, 130, 0.15f }, { 587, 110, 0.13f }, { 659, 200, 0.22f }
+            };
+            break;
+        case StartupChimeType::DeathNoteL:
+            chimeQueue_ = {
+                { 659, 110, 0.13f }, { 784, 110, 0.13f }, { 659, 110, 0.13f },
+                { 740, 110, 0.13f }, { 587, 110, 0.13f }, { 659, 110, 0.13f },
+                { 494, 110, 0.13f }, { 523, 200, 0.22f }
+            };
+            break;
+        case StartupChimeType::CowboyBebopTank:
+            chimeQueue_ = {
+                { 294, 95, 0.11f }, { 349, 95, 0.11f }, { 392, 95, 0.11f },
+                { 415, 95, 0.11f }, { 392, 95, 0.11f }, { 349, 95, 0.11f }, { 294, 200, 0.22f }
+            };
+            break;
+        case StartupChimeType::PokemonTheme:
+            chimeQueue_ = {
+                { 440, 120, 0.14f }, { 440, 120, 0.14f }, { 440, 160, 0.18f },
+                { 392, 110, 0.13f }, { 330, 200, 0.22f }, { 262, 140, 0.16f }, { 440, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::DemonSlayerGurenge:
+            chimeQueue_ = {
+                { 659, 110, 0.13f }, { 740, 110, 0.13f }, { 784, 150, 0.17f },
+                { 740, 110, 0.13f }, { 659, 110, 0.13f }, { 587, 150, 0.17f }, { 659, 220, 0.24f }
+            };
+            break;
+        case StartupChimeType::TokyoGhoulUnravel:
+            chimeQueue_ = {
+                { 932, 130, 0.15f }, { 1046, 150, 0.17f }, { 932, 130, 0.15f },
+                { 831, 130, 0.15f }, { 784, 150, 0.17f }, { 831, 130, 0.15f }, { 698, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::ResidentEvilSave:
+            chimeQueue_ = {
+                { 330, 150, 0.17f }, { 392, 150, 0.17f }, { 494, 150, 0.17f },
+                { 659, 180, 0.20f }, { 587, 150, 0.17f }, { 494, 150, 0.17f }, { 392, 240, 0.26f }
+            };
+            break;
+        case StartupChimeType::ResidentEvil2RPD:
+            chimeQueue_ = {
+                { 220, 180, 0.21f }, { 262, 180, 0.21f }, { 247, 180, 0.21f },
+                { 196, 180, 0.21f }, { 220, 260, 0.28f }
+            };
+            break;
+        case StartupChimeType::ResidentEvil4Serenity:
+            chimeQueue_ = {
+                { 294, 160, 0.18f }, { 440, 160, 0.18f }, { 523, 160, 0.18f },
+                { 494, 160, 0.18f }, { 392, 160, 0.18f }, { 440, 260, 0.28f }
             };
             break;
     }
