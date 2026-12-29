@@ -55,6 +55,17 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::Spacing();
 
             if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
+            
+            ImGui::SameLine(0.0f, 8.0f);
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18f, 0.24f, 0.34f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.24f, 0.36f, 0.52f, 1.0f));
+            ImGui::SmallButton("?");
+            ImGui::PopStyleColor(2);
+            if (ImGui::IsItemHovered() || ImGui::IsItemClicked()) {
+                ImGui::BeginTooltip();
+                ImGui::TextUnformatted(tr.restartUsbTooltip);
+                ImGui::EndTooltip();
+            }
 
             float usbBtnW = ImGui::CalcTextSize(tr.restartUsbNowBtn).x + 44.0f;
             float usbBtnH = ImGui::GetFrameHeight() + 4.0f;
