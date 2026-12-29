@@ -12,6 +12,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        
+      - name: Cache Dependencies & Build Directory
+        id: cache-build
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            build
+          key: win-x64-deps-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: |
+            win-x64-deps-
 
       - name: Generate App Icon
         shell: pwsh
