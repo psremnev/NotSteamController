@@ -179,7 +179,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Не назначено (Откл.)", "Space (Пробел)", "Left Shift", "Left Ctrl", "Left Alt",
             "Клавиша E", "Клавиша F", "Клавиша R", "Клавиша Q", "Клавиша C",
-            "Клавиша V", "Клавиша G", "Tab", "Esc", "Цифра 1", "Цифра 2", "Цифра 3", "Цифра 4"
+            "Клавиша V", "Клавиша G", "Tab", "Esc", "Цифра 1", "Цифра 2", "Цифра 3", "Цифра 4",
+            "ЛКМ (Левая кнопка мыши)", "ПКМ (Правая кнопка мыши)"
         }
     };
         static const LangStrings en = {
@@ -251,7 +252,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
         {
             "Unassigned (Off)", "Space", "Left Shift", "Left Ctrl", "Left Alt",
             "Key E", "Key F", "Key R", "Key Q", "Key C",
-            "Key V", "Key G", "Tab", "Esc", "Key 1", "Key 2", "Key 3", "Key 4"
+            "Key V", "Key G", "Tab", "Esc", "Key 1", "Key 2", "Key 3", "Key 4",
+            "Left Mouse Click (LMB)", "Right Mouse Click (RMB)"
         }
     };
 
