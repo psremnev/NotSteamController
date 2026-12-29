@@ -106,7 +106,7 @@ struct LangStrings {
     // Лепестки
     const char* paddlesHeader;
     const char* paddleLabels[4];
-    const char* paddleKeyNames[18];
+    const char* paddleKeyNames[20];
 };
 
 inline const LangStrings& GetStrings(AppLanguage lang) {
