@@ -37,6 +37,7 @@ static std::vector<std::string> g_ff00Paths;
 static bool g_initialized = false;
 static bool g_lastLeftCap = false;
 static bool g_lastRightCap = false;
+static int g_batteryPercent = -1;
 
 static uint32_t g_lastRawBtns = 0;
 static uint32_t g_lastRawExtra = 0;
@@ -225,6 +226,12 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
         int n = 0;
         while ((n = SDL_hid_read(h, buf, sizeof(buf))) > 0) {
             if (n >= 6) {
+                uint16_t mv = static_cast<uint16_t>(buf[14]) | (static_cast<uint16_t>(buf[15]) << 8);
+                if (mv >= 2000 && mv <= 4500) {
+                    // Переводим напряжение Li-Ion (3200..4150 мВ) в проценты
+                    int pct = ((static_cast<int>(mv) - 3200) * 100) / (4150 - 3200);
+                    g_batteryPercent = std::clamp(pct, 0, 100);
+                }
                 uint32_t btns = static_cast<uint32_t>(buf[2]) |
                                 (static_cast<uint32_t>(buf[3]) << 8) |
                                 (static_cast<uint32_t>(buf[4]) << 16) |
@@ -245,6 +252,10 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
 
     outLeftTouch = g_lastLeftCap;
     outRightTouch = g_lastRightCap;
+}
+
+int GetBatteryPercent() {
+    return g_batteryPercent;
 }
 
 void PowerOffController(SDL_Gamepad* gamepad) {
