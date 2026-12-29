@@ -549,10 +549,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
                 
                 if (gpOk) {
                     int batPct = -1;
-                    SDL_GetGamepadPowerInfo(activeGamepad, &batPct);
+                    SDL_PowerState pwrState = SDL_GetGamepadPowerInfo(activeGamepad, &batPct);
                     if (batPct < 0) batPct = ValveHid::GetBatteryPercent();
 
-                    if (batPct >= 0) {
+                    // Считаем, что идёт зарядка, если SDL сообщает CHARGING/CHARGED или контроллер подключён по USB-кабелю (PID_TRITON)
+                    Uint16 pid = SDL_GetJoystickProductForID(SDL_GetGamepadID(activeGamepad));
+                    bool isCharging = (pwrState == SDL_POWERSTATE_CHARGING || pwrState == SDL_POWERSTATE_CHARGED || pid == TritonProtocol::PID_TRITON);
+
+                    if (batPct >= 0 || isCharging) {
                         ImGui::SameLine(0.0f, 10.0f);
                         ImDrawList* dl = ImGui::GetWindowDrawList();
                         ImVec2 p = ImGui::GetCursorScreenPos();
@@ -560,7 +564,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
                         float batW = 36.0f, batH = 18.0f;
                         float by = p.y + (frameH - batH) * 0.5f;
 
-                        ImU32 fillCol = (batPct > 50) ? IM_COL32(55, 210, 110, 255)
+                        ImU32 fillCol = isCharging ? IM_COL32(55, 185, 255, 255)
+                                      : (batPct > 50) ? IM_COL32(55, 210, 110, 255)
                                       : (batPct > 20) ? IM_COL32(245, 185, 45, 255)
                                                       : IM_COL32(235, 65, 60, 255);
 
@@ -569,19 +574,35 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
                         dl->AddRectFilled(ImVec2(p.x + batW + 1.0f, by + 5.0f), ImVec2(p.x + batW + 4.0f, by + batH - 5.0f), IM_COL32(160, 180, 205, 220), 1.0f);
 
                         // Внутренняя заливка пропорционально заряду
-                        float innerW = (batW - 6.0f) * (std::clamp(batPct, 0, 100) / 100.0f);
+                        int showPct = (batPct >= 0) ? batPct : 100;
+                        float innerW = (batW - 6.0f) * (std::clamp(showPct, 0, 100) / 100.0f);
                         if (innerW > 1.0f) {
                             dl->AddRectFilled(ImVec2(p.x + 3.0f, by + 3.0f), ImVec2(p.x + 3.0f + innerW, by + batH - 3.0f), fillCol, 1.5f);
                         }
 
+                        // Значок молнии поверх батареи во время зарядки
+                        if (isCharging) {
+                            float cx = p.x + batW * 0.5f;
+                            float cy = by + batH * 0.5f;
+                            ImVec2 b1(cx + 2.0f, cy - 6.0f);
+                            ImVec2 b2(cx - 3.0f, cy + 0.5f);
+                            ImVec2 b3(cx + 0.5f, cy + 0.5f);
+                            ImVec2 b4(cx - 2.0f, cy + 6.0f);
+                            dl->AddLine(b1, b2, IM_COL32(255, 245, 120, 255), 2.0f);
+                            dl->AddLine(b2, b3, IM_COL32(255, 245, 120, 255), 2.0f);
+                            dl->AddLine(b3, b4, IM_COL32(255, 245, 120, 255), 2.0f);
+                        }
+
                         ImGui::Dummy(ImVec2(batW + 6.0f, frameH));
-                        ImGui::SameLine(0.0f, 4.0f);
-                        ImGui::AlignTextToFramePadding();
-                        ImGui::TextColored(ImVec4(0.85f, 0.90f, 0.96f, 1.0f), "%d%%", batPct);
+                        if (batPct >= 0) {
+                            ImGui::SameLine(0.0f, 4.0f);
+                            ImGui::AlignTextToFramePadding();
+                            ImGui::TextColored(isCharging ? ImVec4(0.45f, 0.85f, 1.0f, 1.0f) : ImVec4(0.85f, 0.90f, 0.96f, 1.0f),
+                                "%d%%", batPct);
+                        }
                     }
                 }
 
-                
                 ImGui::PopStyleColor(3);
 
                 bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
