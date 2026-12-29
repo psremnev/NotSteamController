@@ -247,9 +247,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
 
     RECT workArea{};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
-    int winW = std::min<int>(1260, (workArea.right - workArea.left) - 40);
-    int winH = std::min<int>(840,  (workArea.bottom - workArea.top) - 40);
-        int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
+    int winW = std::min<int>(1380, (workArea.right - workArea.left) - 40);
+    int winH = std::min<int>(860,  (workArea.bottom - workArea.top) - 40);
+    int posX = workArea.left + ((workArea.right - workArea.left) - winW) / 2;
     int posY = workArea.top  + ((workArea.bottom - workArea.top) - winH) / 2;
 
     HWND hwnd = CreateWindowExW(
