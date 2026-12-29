@@ -8,7 +8,7 @@ void AppConfig::ApplyWindowsStartup(bool enable) {
         if (enable) {
             wchar_t exePath[MAX_PATH] = {0};
             GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-            std::wstring quoted = L"\"" + std::wstring(exePath) + L"\"";
+            std::wstring quoted = L"\"" + std::wstring(exePath) + L"\" --minimized";
             RegSetValueExW(hKey, L"NotSteamController", 0, REG_SZ,
                 reinterpret_cast<const BYTE*>(quoted.c_str()),
                 static_cast<DWORD>((quoted.size() + 1) * sizeof(wchar_t)));
