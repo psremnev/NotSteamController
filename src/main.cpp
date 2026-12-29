@@ -168,6 +168,10 @@ HICON CreateAppControllerIcon() {
 void ApplyDarkTitleBar(HWND hwnd) {
     BOOL useDark = TRUE;
     DwmSetWindowAttribute(hwnd, 20, &useDark, sizeof(useDark));
+
+    // Точный цвет фона окна WindowBg (0.055f, 0.070f, 0.095f) в формате COLORREF (0x00BBGGRR) -> RGB(14, 18, 24)
+    COLORREF captionColor = RGB(14, 18, 24);
+    DwmSetWindowAttribute(hwnd, 35, &captionColor, sizeof(captionColor)); // DWMWA_CAPTION_COLOR
 }
 
 void ApplySteamInputTheme() {
