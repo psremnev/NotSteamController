@@ -540,6 +540,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int) {
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
                 ImGui::PushStyleColor(ImGuiCol_ButtonActive, gpOk ? ImVec4(0.12f, 0.55f, 0.28f, 1.0f) : ImVec4(0.62f, 0.16f, 0.18f, 1.0f));
                 ImGui::Button(gpOk ? "Steam Controller" : tr.controllerDisconnected);
+                
+                if (gpOk) {
+                    int batPct = -1;
+                    SDL_GetGamepadPowerInfo(activeGamepad, &batPct);
+                    if (batPct < 0) batPct = ValveHid::GetBatteryPercent();
+
+                    if (batPct >= 0) {
+                        ImGui::SameLine(0.0f, 8.0f);
+                        ImGui::AlignTextToFramePadding();
+                        ImVec4 batCol = (batPct > 25)
+                            ? ImVec4(0.35f, 0.88f, 0.50f, 1.0f)
+                            : ImVec4(0.95f, 0.35f, 0.30f, 1.0f);
+                        ImGui::TextColored(batCol, "[%d%%]", batPct);
+                    }
+                }
+                
                 ImGui::PopStyleColor(3);
 
                 bool isDesktop = (processor.config.currentMode == AppMode::Desktop);
