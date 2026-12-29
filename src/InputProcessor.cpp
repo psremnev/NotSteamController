@@ -638,7 +638,7 @@ void InputProcessor::ProcessFrame(SDL_Gamepad* gamepad, float dt) {
         }
     }
 
-    alveRetryTimer_ += dt;
+    valveRetryTimer_ += dt;
     if (!valveFullModeConfirmed_ && valveRetryTimer_ >= 0.4f) {
         valveRetryTimer_ = 0.0f;
         EnableValveFullMode(false);
