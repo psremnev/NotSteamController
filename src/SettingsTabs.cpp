@@ -41,84 +41,92 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         return (requestedTabIdx == idx) ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
     };
 
-    // 1. ОБЩИЕ
+    // 1. ОБЩИЕ (две колонки без лишнего вертикального скролла)
     if (ImGui::BeginTabItem(tr.tabGeneral, nullptr, tabFlags(0))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
         ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -74.0f), ImGuiChildFlags_None);
         {
-            // Зона 1: Виброотдача и мелодия
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-            ImGui::BeginChild("GenZoneFeedback", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-            ImGui::TextDisabled("%s", isRu ? "ОТКЛИК И ЗВУК КОНТРОЛЛЕРА" : "HAPTICS & AUDIO FEEDBACK");
-            ImGui::Spacing();
+            float colSpacing = ImGui::GetStyle().ItemSpacing.x;
+            float colW = (ImGui::GetContentRegionAvail().x - colSpacing) * 0.5f;
 
-            if (ImGui::Checkbox(tr.enableRumbleLabel, &processor.config.enableRumble)) needSave = true;
-            if (processor.config.enableRumble) {
-                ImGui::Text("%s", tr.rumbleStrengthLabel);
-                ImGui::SetNextItemWidth(380.0f);
-                float rumblePct = processor.config.rumbleStrength * 100.0f;
-                if (ImGui::SliderFloat("##RumblePct", &rumblePct, 10.0f, 150.0f, "%.0f%%")) {
-                    processor.config.rumbleStrength = rumblePct / 100.0f;
+            // ЛЕВАЯ КОЛОНКА: Виброотдача и мелодия включения
+            ImGui::BeginGroup();
+            {
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+                ImGui::BeginChild("GenZoneFeedback", ImVec2(colW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+                ImGui::TextDisabled("%s", isRu ? "ОТКЛИК И ЗВУК КОНТРОЛЛЕРА" : "HAPTICS & AUDIO FEEDBACK");
+                ImGui::Spacing();
+
+                if (ImGui::Checkbox(tr.enableRumbleLabel, &processor.config.enableRumble)) needSave = true;
+                if (processor.config.enableRumble) {
+                    ImGui::Text("%s", tr.rumbleStrengthLabel);
+                    ImGui::SetNextItemWidth(-1);
+                    float rumblePct = processor.config.rumbleStrength * 100.0f;
+                    if (ImGui::SliderFloat("##RumblePct", &rumblePct, 10.0f, 150.0f, "%.0f%%")) {
+                        processor.config.rumbleStrength = rumblePct / 100.0f;
+                        needSave = true;
+                    }
+                }
+
+                if (ImGui::Checkbox(tr.enableHapticsLabel, &processor.config.enableTrackpadHaptics)) needSave = true;
+
+                ImGui::Spacing();
+                ImGui::Text("%s", tr.startupChimeLabel);
+                ImGui::SetNextItemWidth(-1);
+                int chimeIdx = static_cast<int>(processor.config.startupChime);
+                if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 53)) {
+                    processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
+                    processor.PlayStartupChime();
                     needSave = true;
                 }
+                ImGui::EndChild();
+                ImGui::PopStyleVar();
             }
+            ImGui::EndGroup();
 
-            if (ImGui::Checkbox(tr.enableHapticsLabel, &processor.config.enableTrackpadHaptics)) needSave = true;
+            ImGui::SameLine();
 
-            ImGui::Spacing();
-            ImGui::Text("%s", tr.startupChimeLabel);
-            ImGui::SetNextItemWidth(340.0f);
-            int chimeIdx = static_cast<int>(processor.config.startupChime);
-            if (ImGui::Combo("##StartupChime", &chimeIdx, tr.startupChimeOptions, 53)) {
-                processor.config.startupChime = static_cast<StartupChimeType>(chimeIdx);
-                processor.PlayStartupChime();
-                needSave = true;
+            // ПРАВАЯ КОЛОНКА: Система, питание и совместимость со старыми играми
+            ImGui::BeginGroup();
+            {
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+                ImGui::BeginChild("GenZoneSystem", ImVec2(colW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+                ImGui::TextDisabled("%s", isRu ? "СИСТЕМА И ПИТАНИЕ" : "SYSTEM & POWER");
+                ImGui::Spacing();
+
+                if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
+                if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
+                    AppConfig::ApplyWindowsStartup(processor.config.runAtStartup);
+                    needSave = true;
+                }
+
+                ImGui::Spacing();
+                ImGui::Text("%s", tr.autoSleepLabel);
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
+                ImGui::EndChild();
+                ImGui::PopStyleVar();
+
+                ImGui::Spacing();
+
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+                ImGui::BeginChild("GenZoneCompat", ImVec2(colW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
+                ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
+                ImGui::Spacing();
+
+                if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
+                ImGui::Spacing();
+                float usbBtnW = ImGui::CalcTextSize(tr.restartUsbNowBtn).x + 44.0f;
+                float usbBtnH = ImGui::GetFrameHeight() + 4.0f;
+                if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(usbBtnW, usbBtnH))) {
+                    ValveHid::RestartValveUsbTree();
+                }
+                ImGui::EndChild();
+                ImGui::PopStyleVar();
             }
-            ImGui::EndChild();
-            ImGui::PopStyleVar();
-
-            ImGui::Spacing();
-
-            // Зона 2: Система, управление и питание
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-            ImGui::BeginChild("GenZoneSystem", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-            ImGui::TextDisabled("%s", isRu ? "СИСТЕМА И ПИТАНИЕ" : "SYSTEM & POWER");
-            ImGui::Spacing();
-
-            if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
-            if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
-                AppConfig::ApplyWindowsStartup(processor.config.runAtStartup);
-                needSave = true;
-            }
-
-            ImGui::Spacing();
-            ImGui::Text("%s", tr.autoSleepLabel);
-            ImGui::SetNextItemWidth(380.0f);
-            if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
-            ImGui::EndChild();
-            ImGui::PopStyleVar();
-
-            ImGui::Spacing();
-
-            // Зона 3: Совместимость со старыми играми (USB-донгл)
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
-            ImGui::BeginChild("GenZoneCompat", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
-            ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
-            ImGui::Spacing();
-
-            if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
-            ImGui::Spacing();
-            
-            float usbBtnW = ImGui::CalcTextSize(tr.restartUsbNowBtn).x + 44.0f;
-            float usbBtnH = ImGui::GetFrameHeight() + 4.0f;
-            if (ImGui::Button(tr.restartUsbNowBtn, ImVec2(usbBtnW, usbBtnH))) {
-                ValveHid::RestartValveUsbTree();
-            }
-            
-            ImGui::EndChild();
-            ImGui::PopStyleVar();
+            ImGui::EndGroup();
         }
         ImGui::EndChild();
 
