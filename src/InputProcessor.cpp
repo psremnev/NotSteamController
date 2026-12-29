@@ -713,6 +713,7 @@ static WORD MapPaddleKeyToVk(PaddleKeyAction act) {
         case PaddleKeyAction::Key1:   return '1';
         case PaddleKeyAction::Key2:   return '2';
         case PaddleKeyAction::Key3:   return '3';
+        case PaddleKeyAction::Key4:   return '4';
         default: return 0;
     }
 }
