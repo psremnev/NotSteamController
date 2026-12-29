@@ -101,6 +101,7 @@ struct LangStrings {
     const char* startupChimeLabel;
     const char* startupChimeOptions[53];
     const char* restartUsbStartupLabel;
+    const char* restartUsbTooltip;
     const char* restartUsbNowBtn;
 
     // Лепестки
@@ -218,7 +219,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
          "Resident Evil 4 (Serenity / Торговец)"
      },
 
-        "Переподключать USB-донгл при запуске (исправляет слот в старых играх, +5 сек)",
+        "Переподключать USB-донгл при запуске",
+        "Программно перезапускает USB-донгл Valve при старте утилиты (+5 сек).\nЭто позволяет виртуальному геймпаду Xbox 360 занять первый слот (Player 1),\nчто необходимо для работы в старых играх.",
         "Переподключить USB-донгл сейчас",
         "Назначение клавиш клавиатуры на задние лепестки (для текущего профиля):",
         { "L4 (Верхний левый):", "R4 (Верхний правый):", "L5 (Нижний левый):", "R5 (Нижний правый):" },
@@ -336,7 +338,8 @@ inline const LangStrings& GetStrings(AppLanguage lang) {
              "Resident Evil 2 (RPD Theme)",
              "Resident Evil 4 (Serenity)"
          },
-        "Reconnect USB dongle on startup (fixes slot in legacy games, +5s)",
+        "Reconnect USB dongle on startup",
+        "Programmatically restarts the Valve USB dongle on app startup (+5s).\nThis ensures the virtual Xbox 360 controller takes Player 1 slot,\nwhich is required for legacy games.",
         "Reconnect USB Dongle Now",
         "Assign keyboard keys to back paddles (for current profile):",
         { "L4 (Upper Left):", "R4 (Upper Right):", "L5 (Lower Left):", "R5 (Lower Right):" },
