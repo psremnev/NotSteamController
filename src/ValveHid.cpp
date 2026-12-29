@@ -210,7 +210,7 @@ void PlayControllerTone(SDL_Gamepad* gamepad, int freqHz, int durationMs) {
     TritonLfoTonePacket pkt{};
     pkt.report_id   = 0x83;
     pkt.side        = 0x03; // Оба привода одновременно (левый + правый)
-    pkt.gain_db     = -8;   // Золотая середина: громче -12, но мягче и тише исходных -4
+    pkt.gain_db     = -10; 
     pkt.frequency   = static_cast<uint16_t>(freqHz);
     pkt.duration_ms = static_cast<uint16_t>(durationMs);
     pkt.lfo_freq    = 5;    // Лёгкое вибрато для мягкого тембра
