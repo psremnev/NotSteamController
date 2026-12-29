@@ -634,6 +634,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (btnH - ImGui::GetTextLineHeight()) * 0.5f);
                     ImGui::TextDisabled("%s", tr.hintDotsButton);
                 }
+
+                if (activeGamepad) {
+                    char dbgBuf[96];
+                    snprintf(dbgBuf, sizeof(dbgBuf), "HID MASK: 0x%08X | EXT: 0x%08X",
+                        ValveHid::GetLastRawButtonsMask(), ValveHid::GetLastRawExtraBytes());
+                    ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(dbgBuf).x);
+                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f), "%s", dbgBuf);
+                }  
             }
             ImGui::EndChild();
             ImGui::PopStyleVar();
