@@ -38,6 +38,9 @@ static bool g_initialized = false;
 static bool g_lastLeftCap = false;
 static bool g_lastRightCap = false;
 
+static uint32_t g_lastRawBtns = 0;
+static uint32_t g_lastRawExtra = 0;
+
 static void CloseAllHandles() {
     for (SDL_hid_device* h : g_capHandles) {
         if (h) SDL_hid_close(h);
@@ -227,7 +230,15 @@ void PollStickCapacitiveTouch(bool& outLeftTouch, bool& outRightTouch) {
                                 (static_cast<uint32_t>(buf[4]) << 16) |
                                 (static_cast<uint32_t>(buf[5]) << 24);
                 g_lastRightCap = (btns & TritonProtocol::RIGHT_JOYSTICK_TOUCH) != 0;
-                g_lastLeftCap  = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
+                g_lastLeftCap = (btns & TritonProtocol::LEFT_JOYSTICK_TOUCH) != 0;
+
+                g_lastRawBtns = btns;
+                if (n >= 10) {
+                    g_lastRawExtra = static_cast<uint32_t>(buf[6]) |
+                                     (static_cast<uint32_t>(buf[7]) << 8) |
+                                     (static_cast<uint32_t>(buf[8]) << 16) |
+                                     (static_cast<uint32_t>(buf[9]) << 24);
+                }
             }
         }
     }
@@ -240,5 +251,8 @@ void PowerOffController(SDL_Gamepad* gamepad) {
     const uint8_t offPayload[4] = { 'o', 'f', 'f', '!' };
     SendFeatureReport(gamepad, TritonProtocol::CMD_POWER_OFF, 4, offPayload);
 }
+
+uint32_t GetLastRawButtonsMask() { return g_lastRawBtns; }
+uint32_t GetLastRawExtraBytes()  { return g_lastRawExtra; }
 
 } // namespace ValveHid
