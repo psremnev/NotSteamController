@@ -251,8 +251,4 @@ void PowerOffController(SDL_Gamepad* gamepad) {
     const uint8_t offPayload[4] = { 'o', 'f', 'f', '!' };
     SendFeatureReport(gamepad, TritonProtocol::CMD_POWER_OFF, 4, offPayload);
 }
-
-uint32_t GetLastRawButtonsMask() { return g_lastRawBtns; }
-uint32_t GetLastRawExtraBytes()  { return g_lastRawExtra; }
-
 } // namespace ValveHid
