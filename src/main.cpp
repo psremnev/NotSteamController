@@ -634,26 +634,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (btnH - ImGui::GetTextLineHeight()) * 0.5f);
                     ImGui::TextDisabled("%s", tr.hintDotsButton);
                 }
-                // ВРЕМЕННЫЙ ОТЛАДЧИК КНОПОК (потом удалим)
-                if (activeGamepad) {
-                    SDL_Joystick* joy = SDL_GetGamepadJoystick(activeGamepad);
-                    char dbgBuf[128] = "RAW BTN: ";
-                    int found = 0;
-                    if (joy) {
-                        int nb = SDL_GetNumJoystickButtons(joy);
-                        for (int b = 0; b < nb && found < 6; ++b) {
-                            if (SDL_GetJoystickButton(joy, b)) {
-                                char tmp[16];
-                                snprintf(tmp, sizeof(tmp), "[%d] ", b);
-                                strcat_s(dbgBuf, tmp);
-                                found++;
-                            }
-                        }
-                    }
-                    if (found == 0) strcat_s(dbgBuf, "none");
-                    ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(dbgBuf).x);
-                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f), "%s", dbgBuf);
-                }
             }
             ImGui::EndChild();
             ImGui::PopStyleVar();
