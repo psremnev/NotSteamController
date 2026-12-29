@@ -29,6 +29,7 @@ static void DrawTabFooter(const char* resetLabel, const char* idSuffix, ResetFun
     }
     ImGui::PopStyleColor(3);
 }
+
 void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, bool& needSave, int& requestedTabIdx, int& currentTabIdx) {
     (void)hasGamepad;
     const float vizWidth = 350.0f;
@@ -46,16 +47,19 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         if (ImGui::IsItemClicked()) currentTabIdx = 0;
         const bool isRu = (processor.config.language == AppLanguage::Russian);
 
-        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -74.0f), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+        ImGui::BeginChild("GeneralScrollArea", ImVec2(0, -74.0f), ImGuiChildFlags_None);
+        ImGui::PopStyleColor();
         {
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(14, 8));
+
             // ВЕРХНИЙ БЛОК НА ВСЮ ШИРИНУ: Совместимость со старыми играми
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 10));
             ImGui::BeginChild("GenZoneCompat", ImVec2(0, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
             ImGui::TextDisabled("%s", isRu ? "СОВМЕСТИМОСТЬ СО СТАРЫМИ ИГРАМИ" : "LEGACY GAMES COMPATIBILITY");
-            ImGui::Spacing();
 
             if (ImGui::Checkbox(tr.restartUsbStartupLabel, &processor.config.restartUsbOnStartup)) needSave = true;
-            
+
             ImGui::SameLine(0.0f, 8.0f);
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18f, 0.24f, 0.34f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.24f, 0.36f, 0.52f, 1.0f));
@@ -68,7 +72,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             }
 
             float usbBtnW = ImGui::CalcTextSize(tr.restartUsbNowBtn).x + 44.0f;
-            float usbBtnH = ImGui::GetFrameHeight() + 4.0f;
+            float usbBtnH = ImGui::GetFrameHeight() + 2.0f;
             float rightBtnX = ImGui::GetWindowContentRegionMax().x - usbBtnW;
             if (rightBtnX > ImGui::GetCursorPosX() + 16.0f) {
                 ImGui::SameLine(rightBtnX);
@@ -89,10 +93,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             // НИЖНЯЯ ЛЕВАЯ КОЛОНКА: Отклик и звук контроллера
             ImGui::BeginGroup();
             {
-                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 10));
                 ImGui::BeginChild("GenZoneFeedback", ImVec2(colW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
                 ImGui::TextDisabled("%s", isRu ? "ОТКЛИК И ЗВУК КОНТРОЛЛЕРА" : "HAPTICS & AUDIO FEEDBACK");
-                ImGui::Spacing();
 
                 if (ImGui::Checkbox(tr.enableRumbleLabel, &processor.config.enableRumble)) needSave = true;
                 if (processor.config.enableRumble) {
@@ -107,7 +110,6 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 
                 if (ImGui::Checkbox(tr.enableHapticsLabel, &processor.config.enableTrackpadHaptics)) needSave = true;
 
-                ImGui::Spacing();
                 ImGui::Text("%s", tr.startupChimeLabel);
                 ImGui::SetNextItemWidth(-1);
                 int chimeIdx = static_cast<int>(processor.config.startupChime);
@@ -126,10 +128,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             // НИЖНЯЯ ПРАВАЯ КОЛОНКА: Система и питание
             ImGui::BeginGroup();
             {
-                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 14));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 10));
                 ImGui::BeginChild("GenZoneSystem", ImVec2(colW, 0), ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysUseWindowPadding);
                 ImGui::TextDisabled("%s", isRu ? "СИСТЕМА И ПИТАНИЕ" : "SYSTEM & POWER");
-                ImGui::Spacing();
 
                 if (ImGui::Checkbox(tr.enableChordsLabel, &processor.config.enableSteamChords)) needSave = true;
                 if (ImGui::Checkbox(tr.runAtStartupLabel, &processor.config.runAtStartup)) {
@@ -137,7 +138,6 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
                     needSave = true;
                 }
 
-                ImGui::Spacing();
                 ImGui::Text("%s", tr.autoSleepLabel);
                 ImGui::SetNextItemWidth(-1);
                 if (ImGui::SliderInt("##AutoSleep", &processor.config.autoSleepMinutes, 0, 60, "%d min")) needSave = true;
@@ -145,6 +145,8 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
                 ImGui::PopStyleVar();
             }
             ImGui::EndGroup();
+
+            ImGui::PopStyleVar();
         }
         ImGui::EndChild();
 
@@ -156,7 +158,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     if (ImGui::BeginTabItem(tr.tabTrackpads, nullptr, tabFlags(1))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 1;
 
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
         ImGui::BeginChild("TrackpadsBody", ImVec2(0, -74.0f), ImGuiChildFlags_None);
+        ImGui::PopStyleColor();
         {
             float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -196,11 +200,13 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
                 if (ImGui::SliderFloat("##TpDpadDz", &prof.leftPadDeadzone, 0.15f, 0.65f, "%.2f")) needSave = true;
                 ImGui::EndDisabled();
             }
-            ImGui::EndChild();
+                        ImGui::EndChild();
             ImGui::PopStyleVar();
 
             ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
             ImGui::BeginChild("TrackpadsRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            ImGui::PopStyleColor();
             Visualizer::DrawTrackpadsBox(processor.telemetry, prof, !isDesktop, tr);
             ImGui::EndChild();
         }
@@ -214,7 +220,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     if (ImGui::BeginTabItem(tr.tabSticks, nullptr, tabFlags(2))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 2;
 
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
         ImGui::BeginChild("SticksBody", ImVec2(0, -74.0f), ImGuiChildFlags_None);
+        ImGui::PopStyleColor();
         {
             float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -236,8 +244,10 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::EndChild();
             ImGui::PopStyleVar();
 
-                        ImGui::SameLine();
+            ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
             ImGui::BeginChild("SticksRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            ImGui::PopStyleColor();
             Visualizer::DrawSticksBox(processor.telemetry, prof, tr);
             ImGui::EndChild();
         }
@@ -251,7 +261,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     if (ImGui::BeginTabItem(tr.tabTriggers, nullptr, tabFlags(3))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 3;
 
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
         ImGui::BeginChild("TriggersBody", ImVec2(0, -74.0f), ImGuiChildFlags_None);
+        ImGui::PopStyleColor();
         {
             float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -274,7 +286,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::PopStyleVar();
 
             ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
             ImGui::BeginChild("TriggersRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            ImGui::PopStyleColor();
             Visualizer::DrawTriggersBox(processor.telemetry, prof, tr);
             ImGui::EndChild();
         }
@@ -288,7 +302,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
     if (ImGui::BeginTabItem(tr.tabGyro, nullptr, tabFlags(4))) {
         if (ImGui::IsItemClicked()) currentTabIdx = 4;
 
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
         ImGui::BeginChild("GyroBody", ImVec2(0, -74.0f), ImGuiChildFlags_None);
+        ImGui::PopStyleColor();
         {
             float leftW = ImGui::GetContentRegionAvail().x - vizWidth - ImGui::GetStyle().ItemSpacing.x;
 
@@ -336,7 +352,9 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
             ImGui::PopStyleVar();
 
             ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
             ImGui::BeginChild("GyroRight", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar);
+            ImGui::PopStyleColor();
             Visualizer::DrawGyroBox(processor.telemetry, prof, tr);
             ImGui::EndChild();
         }
@@ -393,7 +411,7 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
         ImGui::BeginChild("PaddlesScroll", ImVec2(0, -74.0f), ImGuiChildFlags_Border, ImGuiWindowFlags_AlwaysUseWindowPadding);
 
-        ImGui::Text("%s", tr.paddlesHeader);
+                ImGui::Text("%s", tr.paddlesHeader);
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
@@ -448,4 +466,5 @@ void Render(InputProcessor& processor, bool hasGamepad, const LangStrings& tr, b
 }
 
 } // namespace SettingsTabs
+
             
