@@ -99,7 +99,7 @@ struct LangStrings {
     const char* gameOutputDisabled;
     const char* triggerHapticsLabel;
     const char* startupChimeLabel;
-    const char* startupChimeOptions[8];
+    const char* startupChimeOptions[53];
     const char* restartUsbStartupLabel;
     const char* restartUsbNowBtn;
 
